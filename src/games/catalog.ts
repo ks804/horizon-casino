@@ -22,7 +22,7 @@ export const GAMES: GameInfo[] = [
     titleKo: "플링코",
     rule: "공을 떨어뜨려 떨어진 칸의 배율만큼 받는다",
     maxMultiplier: "9×",
-    available: false,
+    available: true,
   },
   {
     slug: "slots",
@@ -41,3 +41,9 @@ export const GAMES: GameInfo[] = [
     available: false,
   },
 ];
+
+export function gameBySlug(slug: GameInfo["slug"]): GameInfo {
+  const game = GAMES.find((g) => g.slug === slug);
+  if (!game) throw new Error(`unknown game: ${slug}`);
+  return game;
+}
