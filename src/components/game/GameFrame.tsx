@@ -11,7 +11,7 @@ type Props = {
 
 export default function GameFrame({ game, board, recent, betBar, pop }: Props) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-[calc(11rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-32">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-[calc(12rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-32">
       <header className="mb-6">
         <h1 className="font-serif-en text-4xl text-fg md:text-6xl">
           {game.titleEn}

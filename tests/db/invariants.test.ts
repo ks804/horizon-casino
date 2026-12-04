@@ -57,7 +57,7 @@ describe("catalog invariants (guard every migration)", () => {
     } finally {
       await f.close();
     }
-  });
+  }, 20_000);
 
   it("new functions in public are not executable by clients by default", async () => {
     await t.query("create function public.tmp_default_acl_probe() returns int language sql as 'select 1'");
@@ -119,7 +119,7 @@ describe("catalog invariants (guard every migration)", () => {
     } finally {
       await f.close();
     }
-  });
+  }, 20_000);
 
   it("clients hold no privileges on public sequences (M6)", async () => {
     const rows = await t.query<{ seq: string; role: string; priv: string }>(

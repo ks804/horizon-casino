@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { messageFor, needsRefresh } from "@/lib/errors";
+import { messageFor } from "@/lib/errors";
 
 export async function completeOnboarding(
   _prev: { error?: string },
@@ -18,8 +18,9 @@ export async function completeOnboarding(
   });
   if (error) {
     if (error.message === "already_onboarded") redirect("/lobby");
-    // Session loss or an unexpected error: the page guard decides where to go.
-    if (needsRefresh(error.message)) redirect("/login");
+    if (error.message === "not_authenticated") redirect("/login");
+    // Claims were verified above, so other unknown errors are most likely
+    // transient: show the fallback message and keep the user on the form.
     return { error: messageFor(error.message) };
   }
   redirect("/lobby");

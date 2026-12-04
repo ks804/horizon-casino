@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
 export default function Error({
@@ -25,6 +26,12 @@ export default function Error({
       >
         다시 시도
       </button>
+      <Link
+        href="/"
+        className="text-sm text-muted underline underline-offset-4 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        처음으로
+      </Link>
     </main>
   );
 }
