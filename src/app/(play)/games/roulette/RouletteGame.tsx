@@ -9,7 +9,7 @@ import ResultPop from "@/components/game/ResultPop";
 import RecentResults from "@/components/game/RecentResults";
 import { useHeldRound } from "@/components/game/useHeldRound";
 import { useBalance } from "@/components/BalanceProvider";
-import { messageFor, needsRefresh } from "@/lib/errors";
+import { describeError, messageFor, needsRefresh } from "@/lib/errors";
 import { formatChips } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { GameInfo } from "@/games/catalog";
@@ -95,9 +95,9 @@ export default function RouletteGame({
       });
       if (rpcError) {
         setBusy(false);
-        setError(messageFor(rpcError.message));
+        setError(describeError(rpcError));
         // Session loss / unknown errors: let the server guard redirect or resync.
-        if (needsRefresh(rpcError.message)) router.refresh();
+        if (needsRefresh(rpcError)) router.refresh();
         return;
       }
       const round = data as Round;
@@ -106,8 +106,9 @@ export default function RouletteGame({
       setSpinKey((k) => k + 1);
     } catch {
       setBusy(false);
-      setError(messageFor(""));
-      router.refresh();
+      const offline = navigator.onLine === false;
+      setError(offline ? describeError({ message: "", code: "" }) : messageFor(""));
+      if (!offline) router.refresh();
     }
   }
 

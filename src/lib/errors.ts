@@ -30,11 +30,31 @@ export function isKnownCode(code: string): boolean {
   return Object.hasOwn(MESSAGES, code);
 }
 
+export type RpcError = { message: string; code?: string };
+
+/**
+ * postgrest-js hands back an empty `code` only when fetch itself failed
+ * (no response at all), so that, or a browser that knows it is offline,
+ * means a network problem rather than anything the server said.
+ */
+export function isNetworkError(e: RpcError): boolean {
+  if (e.code === "") return true;
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+export function describeError(e: RpcError): string {
+  return isNetworkError(e)
+    ? "인터넷 연결을 확인해 주세요."
+    : messageFor(e.message);
+}
+
 /**
  * Session loss surfaces as PostgREST/Postgres codes (42501, PGRST301...) rather
  * than our own. Those, and not_authenticated, mean the client should re-sync
- * with the server via router.refresh().
+ * with the server via router.refresh(). Network failures never do: a refresh
+ * would fail too.
  */
-export function needsRefresh(code: string): boolean {
-  return code === "not_authenticated" || !isKnownCode(code);
+export function needsRefresh(e: RpcError): boolean {
+  if (isNetworkError(e)) return false;
+  return e.message === "not_authenticated" || !isKnownCode(e.message);
 }

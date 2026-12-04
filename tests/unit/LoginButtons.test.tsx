@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LoginButtons from "@/app/login/LoginButtons";
 
@@ -50,5 +50,19 @@ describe("LoginButtons", () => {
         .disabled,
     ).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("re-enables the button after returning from the back-forward cache", async () => {
+    signInWithOAuth.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<LoginButtons />);
+    const button = () =>
+      screen.getByRole("button", { name: "구글로 계속하기" }) as HTMLButtonElement;
+    await user.click(button());
+    expect(button().disabled).toBe(true);
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    expect(button().disabled).toBe(false);
   });
 });

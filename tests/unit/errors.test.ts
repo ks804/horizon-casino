@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { isKnownCode, messageFor, needsRefresh } from "@/lib/errors";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  describeError,
+  isKnownCode,
+  isNetworkError,
+  messageFor,
+  needsRefresh,
+} from "@/lib/errors";
 
 const table: [string, string][] = [
   ["not_authenticated", "로그인이 필요해요."],
@@ -32,14 +38,46 @@ describe("messageFor", () => {
   });
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("session-loss detection", () => {
-  it("treats our DB codes as known and everything else as needing a refresh", () => {
+  it("treats our DB codes as known", () => {
     expect(isKnownCode("too_fast")).toBe(true);
     expect(isKnownCode("42501")).toBe(false);
-    expect(needsRefresh("too_fast")).toBe(false);
-    expect(needsRefresh("not_authenticated")).toBe(true);
-    expect(needsRefresh("permission denied for function play_roulette")).toBe(true);
-    expect(needsRefresh("JWT expired")).toBe(true);
-    expect(needsRefresh("toString")).toBe(true);
+  });
+
+  it("still refreshes on session loss", () => {
+    expect(
+      needsRefresh({
+        message: "permission denied for function play_roulette",
+        code: "42501",
+      }),
+    ).toBe(true);
+    expect(needsRefresh({ message: "not_authenticated", code: "P0001" })).toBe(true);
+    expect(needsRefresh({ message: "too_fast", code: "P0001" })).toBe(false);
+    expect(needsRefresh({ message: "JWT expired" })).toBe(true);
+    expect(needsRefresh({ message: "toString" })).toBe(true);
+  });
+
+  it("treats a failed fetch as a network error", () => {
+    const e = { message: "TypeError: Failed to fetch", code: "" };
+    expect(isNetworkError(e)).toBe(true);
+    expect(needsRefresh(e)).toBe(false);
+    expect(describeError(e)).toBe("인터넷 연결을 확인해 주세요.");
+  });
+
+  it("treats being offline as a network error", () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const e = { message: "permission denied", code: "42501" };
+    expect(isNetworkError(e)).toBe(true);
+    expect(needsRefresh(e)).toBe(false);
+  });
+
+  it("describes business errors with their own copy", () => {
+    expect(describeError({ message: "too_fast", code: "P0001" })).toBe(
+      "조금 천천히 눌러 주세요.",
+    );
   });
 });

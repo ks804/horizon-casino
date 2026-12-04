@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const btn =
@@ -9,6 +9,16 @@ const btn =
 export default function LoginButtons() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Coming back from Google with the back button restores this page from the
+  // back-forward cache with the pending state frozen in.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   // Google only: Kakao's developer policy (Art. 3 and Art. 4 item 9) bars
   // casino-themed services from Kakao Login even with play money.
