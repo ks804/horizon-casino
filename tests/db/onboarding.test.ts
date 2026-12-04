@@ -30,6 +30,25 @@ describe("complete_onboarding", () => {
     expect(led).toEqual([{ kind: "signup_bonus", amount: 10000, balance_after: 10000 }]);
   });
 
+  it("bonus adds to an existing balance and the ledger matches (T4)", async () => {
+    const u = await createUser(t);
+    await t.query("update profiles set balance = 250 where id = $1", [u]);
+    const [row] = await onboard(u, "누적");
+    expect(Number(row.r)).toBe(10250);
+    const [p] = await t.query<{ balance: string }>("select balance from profiles where id = $1", [u]);
+    expect(Number(p.balance)).toBe(10250);
+    const led = await t.query<{ kind: string; amount: string; balance_after: string }>(
+      "select kind, amount, balance_after from ledger where user_id = $1",
+      [u],
+    );
+    expect(led).toEqual([{ kind: "signup_bonus", amount: 10000, balance_after: 10250 }]);
+  });
+
+  it("allows nicknames containing gm-like words (M3)", async () => {
+    const u = await createUser(t);
+    await expect(onboard(u, "Sigma9")).resolves.toBeDefined();
+  });
+
   it.each([
     [" a ", "nickname_length"],
     ["abcdefghijklm", "nickname_length"],

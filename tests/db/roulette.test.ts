@@ -159,3 +159,23 @@ describe("play_roulette", () => {
     }
   });
 });
+
+describe("roulette stored detail (I3)", () => {
+  it("stores only normalized bet fields", async () => {
+    const u = await player();
+    await play(u, [
+      { type: "red", amount: 100, junk: "x".repeat(1000) },
+      { type: "odd", amount: 100, number: 5 },
+      { type: "number", number: 7, amount: 100, extra: { a: 1 } },
+    ]);
+    const [row] = await t.query<{ bets: Record<string, unknown>[] }>(
+      "select detail->'bets' as bets from game_rounds where user_id = $1",
+      [u],
+    );
+    expect(row.bets).toEqual([
+      { type: "red", amount: 100 },
+      { type: "odd", amount: 100 },
+      { type: "number", amount: 100, number: 7 },
+    ]);
+  });
+});

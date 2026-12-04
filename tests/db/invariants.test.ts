@@ -120,4 +120,42 @@ describe("catalog invariants (guard every migration)", () => {
       await f.close();
     }
   });
+
+  it("clients hold no privileges on public sequences (M6)", async () => {
+    const rows = await t.query<{ seq: string; role: string; priv: string }>(
+      `select c.relname as seq, r.rolname as role, p.priv
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       cross join (values ('anon'), ('authenticated')) as r(rolname)
+       cross join (values ('USAGE'), ('SELECT'), ('UPDATE')) as p(priv)
+       where n.nspname = 'public' and c.relkind = 'S'
+         and has_sequence_privilege(r.rolname, c.oid, p.priv)`,
+    );
+    expect(rows).toEqual([]);
+    // Also for sequences created by future migrations.
+    await t.query("create sequence public.tmp_seq_probe");
+    try {
+      const [r] = await t.query<{ ok: boolean }>(
+        `select has_sequence_privilege('authenticated', 'public.tmp_seq_probe', 'USAGE')
+             or has_sequence_privilege('anon', 'public.tmp_seq_probe', 'USAGE') as ok`,
+      );
+      expect(r.ok).toBe(false);
+    } finally {
+      await t.query("drop sequence public.tmp_seq_probe");
+    }
+  });
+
+  it("the functions executable by authenticated are exactly the public RPCs (M7)", async () => {
+    const rows = await t.query<{ proname: string }>(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+       order by p.proname`,
+    );
+    expect(rows.map((r) => r.proname)).toEqual([
+      "claim_daily",
+      "claim_rescue",
+      "complete_onboarding",
+      "get_my_status",
+      "play_roulette",
+    ]);
+  });
 });

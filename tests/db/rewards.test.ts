@@ -147,6 +147,7 @@ describe("get_my_status", () => {
       rescue_available_at: null,
       min_bet: 100,
       max_bet: 5000,
+      rescue_amount: 500,
     });
     await asUser(t, u, "select public.claim_daily()");
     s = await status(u);
