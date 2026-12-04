@@ -29,8 +29,8 @@ export const GAMES: GameInfo[] = [
     titleEn: "Slots",
     titleKo: "슬롯",
     rule: "버튼 하나 누르고 그림 3개를 맞춘다",
-    maxMultiplier: null,
-    available: false,
+    maxMultiplier: "500×",
+    available: true,
   },
   {
     slug: "mines",
