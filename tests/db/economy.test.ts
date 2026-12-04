@@ -95,6 +95,34 @@ describe("economy primitives", () => {
     expect(Number(n.n)).toBe(0);
   });
 
+  it("begin round rejects non-positive bets even if min_bet is zero", async () => {
+    const u = await player();
+    await t.query("update app_settings set min_bet = 0");
+    try {
+      for (const bet of [0, -100]) {
+        await expect(begin(u, bet)).rejects.toThrow("bet_below_min");
+      }
+      await expect(
+        t.query("select public._begin_round($1, 'roulette', null)", [u]),
+      ).rejects.toThrow("bet_below_min");
+      expect(await balanceOf(u)).toBe(10000);
+    } finally {
+      await t.query("update app_settings set min_bet = 100");
+    }
+  });
+
+  it("settle rejects negative or null payout and leaves the round active", async () => {
+    const u = await player();
+    const rid = await begin(u, 500);
+    await expect(settle(rid, -1)).rejects.toThrow("invalid_payout");
+    await expect(
+      t.query("select public._settle_round($1, null, 1, '{}'::jsonb)", [rid]),
+    ).rejects.toThrow("invalid_payout");
+    const [r] = await t.query<{ status: string }>("select status from game_rounds where id = $1", [rid]);
+    expect(r.status).toBe("active");
+    expect(await balanceOf(u)).toBe(9500);
+  });
+
   it("rejects second bet inside min_bet_interval", async () => {
     const u = await player();
     await t.query("update app_settings set min_bet_interval = '1 hour'");

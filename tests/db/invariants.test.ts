@@ -103,7 +103,7 @@ describe("catalog invariants (guard every migration)", () => {
     const rows = await t.query<{ proname: string }>(
       `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.prosecdef
-         and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`,
+         and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c = 'search_path=""')`,
     );
     expect(rows.map((r) => r.proname)).toEqual([]);
   });
