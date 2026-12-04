@@ -4,7 +4,7 @@ HORIZON을 내 컴퓨터에서 실제 Supabase 프로젝트에 연결해 돌리�
 
 ## 준비물
 
-- Node.js 20 이상
+- Node.js 20.9 이상(Next.js 16 최소 요구 버전)
 - Supabase 계정(무료 플랜이면 충분하다)
 - Google Cloud 계정, Kakao Developers 계정
 
@@ -20,6 +20,8 @@ npx supabase login
 npx supabase link --project-ref <ref>
 npx supabase db push
 ```
+
+`db push`가 데이터베이스 비밀번호를 물으면 직접 입력한다. 공유하는 터미널 기록이나 채팅에 붙여 넣지 않는다.
 
 `supabase/migrations/`의 마이그레이션 5개가 순서대로 적용되어야 한다.
 
@@ -44,7 +46,7 @@ npx supabase db push
 
 ## 4. 로그인(OAuth) 설정
 
-세 곳 모두에서 쓰는 리디렉션 URI는 하나다.
+Google과 Kakao 콘솔에는 아래 Supabase 콜백 주소 하나만 넣는다. Supabase의 URL Configuration에는 이 주소가 아니라 앱 주소를 넣는다(아래 Supabase 항목).
 
 ```
 https://<ref>.supabase.co/auth/v1/callback
