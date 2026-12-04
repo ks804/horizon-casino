@@ -57,9 +57,16 @@ const entryCount = async (db: TestDb, w: string) =>
   Number(
     (await db.query<{ n: string }>("select count(*) as n from public.ranking_entries where week_start = $1::date", [w]))[0].n,
   );
+type RankingRow = { rank: number; nickname: string | null; net: number; me: boolean };
+type Ranking = {
+  week_start: string;
+  top: RankingRow[];
+  me: { rank: number; net: number } | null;
+  last_week: { week_start: string; top: RankingRow[] };
+};
 const ranking = async (db: TestDb, uid: string | null, limit?: number | null) =>
   (
-    await asUser<{ r: any }>(
+    await asUser<{ r: Ranking }>(
       db,
       uid,
       limit === undefined
