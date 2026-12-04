@@ -10,6 +10,7 @@ export type MyStatus = {
   minBet: number;
   maxBet: number;
   rescueAmount: number;
+  balanceVersion: number;
 };
 
 /** Raw jsonb shape returned by the `get_my_status` RPC. */
@@ -25,6 +26,7 @@ export type MyStatusRow = {
   min_bet: number;
   max_bet: number;
   rescue_amount: number;
+  balance_version: number;
 };
 
 export function toMyStatus(r: MyStatusRow): MyStatus {
@@ -40,5 +42,6 @@ export function toMyStatus(r: MyStatusRow): MyStatus {
     minBet: r.min_bet,
     maxBet: r.max_bet,
     rescueAmount: r.rescue_amount,
+    balanceVersion: r.balance_version,
   };
 }

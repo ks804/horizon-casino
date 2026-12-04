@@ -23,7 +23,7 @@ npx supabase db push
 
 `db push`가 데이터베이스 비밀번호를 물으면 직접 입력한다. 공유하는 터미널 기록이나 채팅에 붙여 넣지 않는다.
 
-`supabase/migrations/`의 마이그레이션 5개가 순서대로 적용되어야 한다.
+`supabase/migrations/`의 마이그레이션 10개가 순서대로 적용되어야 한다.
 
 | 파일 | 내용 |
 |---|---|
@@ -32,6 +32,11 @@ npx supabase db push
 | `20261204000300_onboarding_rewards.sql` | 온보딩, 출석, 구제 칩, 내 상태 |
 | `20261204000400_roulette.sql` | 서버 룰렛 |
 | `20261204000500_hardening.sql` | 최종 검토 보강(베팅 기록 정리, 온보딩 잔액, 시퀀스 권한, 구제 금액) |
+| `20261204000600_lock_order.sql` | 잠금 순서 통일(프로필 → 판) |
+| `20261204000700_balance_version.sql` | 내 상태에 잔액 버전 추가 |
+| `20261204000800_plinko.sql` | 서버 플링코 |
+| `20261204000900_slots.sql` | 서버 슬롯 |
+| `20261204001000_mines.sql` | 서버 마인즈(숨긴 보드, 이어하기), 마인즈 진행 중 구제 칩 막기 |
 
 화면 코드를 배포하기 전에 마이그레이션을 먼저 적용한다. 화면은 `get_my_status`의 `rescue_amount` 같은 최신 키를 기대한다.
 
@@ -39,8 +44,9 @@ npx supabase db push
 
 대시보드 **Advisors → Security Advisor**를 실행한다. 아래 항목만 나오면 정상이다.
 
-- `rls_enabled_no_policy` (INFO): `banned_words`, `deleted_identities`. 클라이언트가 읽지 않는 표라 정책을 일부러 두지 않았다.
-- `authenticated_security_definer_function_executable` (WARN): `claim_daily`, `claim_rescue`, `complete_onboarding`, `get_my_status`, `play_roulette`. 로그인한 사용자가 부르도록 만든 RPC 5개다.
+- `rls_enabled_no_policy` (INFO): `banned_words`, `deleted_identities`, `mines_boards`. 클라이언트가 읽지 않는 표라 정책을 일부러 두지 않았다. `mines_boards`는 지뢰 위치가 들어 있어 클라이언트가 읽으면 안 된다.
+- `authenticated_security_definer_function_executable` (WARN): `claim_daily`, `claim_rescue`, `complete_onboarding`, `get_my_status`, `play_roulette`, `play_plinko`, `play_slots`, `mines_start`, `mines_reveal`, `mines_cashout`, `mines_current`. 로그인한 사용자가 부르도록 만든 RPC 11개다. 이름이 `_`로 시작하는 함수가 이 목록에 나오면 안 된다.
+- `auth_leaked_password_protection` (WARN): 비밀번호 로그인을 쓰지 않으므로(구글만) 해당 없다.
 
 이 밖의 항목이 나오면 배포하지 않고 원인을 먼저 찾는다.
 
@@ -101,6 +107,12 @@ npm run build   # 환경 변수 없이도 통과해야 한다
 - [ ] 돌리기를 아주 빠르게 두 번 눌러도 한 판만 진행된다(도는 동안 버튼이 잠긴다. 서버의 연속 요청 제한 `too_fast`는 DB 테스트가 확인한다)
 - [ ] 로그아웃 → `/lobby`로 가면 `/login`으로 이동한다
 - [ ] 한 탭에서 로그아웃하고 다른 탭에서 돌리기를 누르면 `/login`으로 이동한다
+- [ ] 플링코: 떨어뜨리면 공이 경로대로 내려가 강조된 칸 바로 위에 멈추고(배당 숫자가 가려지지 않는다), 그 뒤에 잔액이 바뀐다
+- [ ] 슬롯: 릴이 차례로 멈춘 뒤에 결과와 잔액이 바뀐다. 배당표가 보인다
+- [ ] 마인즈: 시작하면 베팅이 빠지고, 칸을 열 때마다 "멈추기 ◆ 금액"이 오른다. 지뢰를 열면 지뢰 3개가 모두 보인다. 진행 중에 로비로 나갔다 오면 이어서 한다
+- [ ] 공이 떨어지거나 릴·휠이 도는 중에 로비로 나갔다 돌아오면 바로 다시 할 수 있고, 잔액은 그 판 결과 그대로다
+- [ ] 휴대폰 너비(375px)에서 네 게임의 베팅 바가 칩 한 줄, 베팅 표시와 버튼 한 줄로 보인다
+- [ ] 개발자 도구에서 네트워크를 끊고 실행하면 "인터넷 연결을 확인해 주세요."가 뜨고 화면이 새로고침되지 않는다
 
 원장 합계가 잔액과 같은지 SQL Editor에서 확인한다.
 
@@ -110,6 +122,16 @@ from public.profiles p
 left join public.ledger l on l.user_id = p.id
 group by p.id
 having p.balance <> coalesce(sum(l.amount), 0);
+```
+
+결과가 0행이면 정상이다.
+
+진행 중인 마인즈 판의 기록에 지뢰 위치가 없는지 확인한다.
+
+```sql
+select id, detail
+from public.game_rounds
+where game = 'mines' and status = 'active' and detail ? 'mines';
 ```
 
 결과가 0행이면 정상이다.

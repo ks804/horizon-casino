@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useBalance } from "@/components/BalanceProvider";
 import { formatChips } from "@/lib/format";
-import { messageFor, needsRefresh } from "@/lib/errors";
+import { describeError, needsRefresh } from "@/lib/errors";
 
 const TICK_MS = 15_000;
 
@@ -54,8 +54,8 @@ export default function RescueCard({
     const { data, error: rpcError } = await supabase.rpc("claim_rescue");
     setBusy(false);
     if (rpcError) {
-      setError(messageFor(rpcError.message));
-      if (needsRefresh(rpcError.message)) router.refresh();
+      setError(describeError(rpcError));
+      if (needsRefresh(rpcError)) router.refresh();
       return;
     }
     setBalance((data as { amount: number; balance: number }).balance);

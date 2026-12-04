@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import GameFrame from "@/components/game/GameFrame";
 import BetBar from "@/components/game/BetBar";
 import ResultPop from "@/components/game/ResultPop";
 import RecentResults from "@/components/game/RecentResults";
+import { useHeldRound } from "@/components/game/useHeldRound";
 import { useBalance } from "@/components/BalanceProvider";
-import { messageFor, needsRefresh } from "@/lib/errors";
+import { describeError, messageFor, needsRefresh } from "@/lib/errors";
 import { formatChips } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { GameInfo } from "@/games/catalog";
@@ -53,23 +54,8 @@ export default function RouletteGame({
   const [popKey, setPopKey] = useState("none");
   const [recent, setRecent] = useState<Recent[]>([]);
   const [error, setError] = useState<string | null>(null);
-  // The outcome stays here until the wheel stops, so nothing leaks early.
-  const roundRef = useRef<Round | null>(null);
-  const mountedRef = useRef(false);
-
-  // The provider outlives this page. If the player leaves mid-spin the round is
-  // already settled on the server, so commit the held balance on unmount.
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      const held = roundRef.current;
-      if (held) {
-        roundRef.current = null;
-        setBalance(held.balance);
-      }
-    };
-  }, [setBalance]);
+  // The outcome is held until the wheel stops, so nothing leaks early.
+  const { hold, release } = useHeldRound<Round>();
 
   const total = totalBet(bets);
   const overMax = total > maxBet;
@@ -109,30 +95,32 @@ export default function RouletteGame({
       });
       if (rpcError) {
         setBusy(false);
-        setError(messageFor(rpcError.message));
+        setError(describeError(rpcError));
         // Session loss / unknown errors: let the server guard redirect or resync.
-        if (needsRefresh(rpcError.message)) router.refresh();
+        if (needsRefresh(rpcError)) router.refresh();
         return;
       }
       const round = data as Round;
-      if (!mountedRef.current) {
-        setBalance(round.balance);
+      // Hidden or gone by now: committed already, nothing left to animate.
+      if (!hold(round)) {
+        setBusy(false);
         return;
       }
-      roundRef.current = round;
       setResult(round.result);
       setSpinKey((k) => k + 1);
     } catch {
       setBusy(false);
-      setError(messageFor(""));
-      router.refresh();
+      const offline = navigator.onLine === false;
+      setError(offline ? describeError({ message: "", code: "" }) : messageFor(""));
+      if (!offline) router.refresh();
     }
   }
 
   function onWheelDone() {
-    const round = roundRef.current;
+    // Always unlock: a round cut short by leaving was committed on hide.
+    setBusy(false);
+    const round = release();
     if (!round) return;
-    roundRef.current = null;
     setBalance(round.balance);
     setPopKey(String(round.round_id));
     setPendingPayout(round.payout);
@@ -142,7 +130,6 @@ export default function RouletteGame({
         ...prev,
       ].slice(0, 10),
     );
-    setBusy(false);
   }
 
   return (

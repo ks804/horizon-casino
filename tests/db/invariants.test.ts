@@ -155,7 +155,13 @@ describe("catalog invariants (guard every migration)", () => {
       "claim_rescue",
       "complete_onboarding",
       "get_my_status",
+      "mines_cashout",
+      "mines_current",
+      "mines_reveal",
+      "mines_start",
+      "play_plinko",
       "play_roulette",
+      "play_slots",
     ]);
   });
 });

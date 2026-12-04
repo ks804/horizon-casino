@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { enforceAccess } from "@/lib/guard";
 import DailyCard from "./DailyCard";
 import RescueCard from "./RescueCard";
@@ -5,7 +6,7 @@ import GameTiles from "./GameTiles";
 
 // Layout checks do not re-run on client navigation, so each page guards itself.
 // getMyStatus is request-cached, so this adds no extra RPC.
-export default async function LobbyPage() {
+async function Lobby() {
   const status = await enforceAccess("/lobby");
   if (!status) return null; // enforceAccess redirects signed-out users
 
@@ -35,5 +36,15 @@ export default async function LobbyPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+export default function LobbyPage() {
+  return (
+    <Suspense
+      fallback={<div className="min-h-screen flex-1 bg-bg" aria-busy="true" />}
+    >
+      <Lobby />
+    </Suspense>
   );
 }

@@ -11,16 +11,19 @@ const BalanceContext = createContext<BalanceContextValue | null>(null);
 
 export function BalanceProvider({
   initial,
+  version,
   children,
 }: {
   initial: number;
+  version: number;
   children: ReactNode;
 }) {
   const [balance, setBalance] = useState(initial);
-  // Adopt a new server value (for example after router.refresh()).
-  const [seenInitial, setSeenInitial] = useState(initial);
-  if (initial !== seenInitial) {
-    setSeenInitial(initial);
+  // Adopt the server value only when its ledger version changes (for example
+  // after router.refresh()); the same number under a new version still counts.
+  const [seenVersion, setSeenVersion] = useState(version);
+  if (version !== seenVersion) {
+    setSeenVersion(version);
     setBalance(initial);
   }
 

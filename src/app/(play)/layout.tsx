@@ -10,7 +10,7 @@ async function PlayShell({ children }: { children: ReactNode }) {
   const status = await enforceAccess("/lobby");
   if (!status) return null; // unreachable: enforceAccess redirects signed-out users
   return (
-    <BalanceProvider initial={status.balance}>
+    <BalanceProvider initial={status.balance} version={status.balanceVersion}>
       <TopBar />
       {children}
     </BalanceProvider>

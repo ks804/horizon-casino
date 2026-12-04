@@ -164,6 +164,26 @@ describe("get_my_status", () => {
     expect(Date.parse(String(s.rescue_available_at))).toBeGreaterThan(Date.now());
   });
 
+  it("get_my_status reports the latest ledger id as balance_version", async () => {
+    const u = await player();
+    const other = await player();
+    const maxId = async (id: string) =>
+      Number((await t.query<{ m: string }>("select coalesce(max(id), 0) as m from ledger where user_id = $1", [id]))[0].m);
+    const v0 = Number((await status(u)).balance_version);
+    expect(v0).toBe(await maxId(u));
+    await asUser(t, u, "select public.claim_daily()");
+    const v1 = Number((await status(u)).balance_version);
+    expect(v1).toBeGreaterThan(v0);
+    expect(v1).toBe(await maxId(u));
+    await asUser(t, other, "select public.claim_daily()");
+    expect(Number((await status(u)).balance_version)).toBe(v1);
+  });
+
+  it("balance_version is 0 for a user without ledger rows", async () => {
+    const u = await createUser(t);
+    expect((await status(u)).balance_version).toBe(0);
+  });
+
   it("works before onboarding (R4)", async () => {
     const u = await createUser(t);
     expect(await status(u)).toMatchObject({
