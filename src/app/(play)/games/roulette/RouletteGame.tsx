@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import GameFrame from "@/components/game/GameFrame";
 import BetBar from "@/components/game/BetBar";
@@ -54,6 +54,21 @@ export default function RouletteGame({
   const [error, setError] = useState<string | null>(null);
   // The outcome stays here until the wheel stops, so nothing leaks early.
   const roundRef = useRef<Round | null>(null);
+  const mountedRef = useRef(false);
+
+  // The provider outlives this page. If the player leaves mid-spin the round is
+  // already settled on the server, so commit the held balance on unmount.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const held = roundRef.current;
+      if (held) {
+        roundRef.current = null;
+        setBalance(held.balance);
+      }
+    };
+  }, [setBalance]);
 
   const total = totalBet(bets);
   const overMax = total > maxBet;
@@ -94,6 +109,10 @@ export default function RouletteGame({
         return;
       }
       const round = data as Round;
+      if (!mountedRef.current) {
+        setBalance(round.balance);
+        return;
+      }
       roundRef.current = round;
       setResult(round.result);
       setSpinKey((k) => k + 1);
