@@ -25,7 +25,7 @@ afterEach(() => {
 
 function setup(initial = 10000) {
   return render(
-    <BalanceProvider initial={initial}>
+    <BalanceProvider initial={initial} version={1}>
       <Probe />
       <RouletteGame game={GAMES[0]} minBet={100} maxBet={50000} />
     </BalanceProvider>,
@@ -54,7 +54,7 @@ describe("RouletteGame balance commit", () => {
     expect(screen.getByTestId("bal").textContent).toBe("10000");
     // Unmount only the game; the provider survives, as in the layout.
     view.rerender(
-      <BalanceProvider initial={10000}>
+      <BalanceProvider initial={10000} version={1}>
         <Probe />
       </BalanceProvider>,
     );
