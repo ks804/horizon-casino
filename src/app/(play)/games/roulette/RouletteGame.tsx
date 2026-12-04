@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import GameFrame from "@/components/game/GameFrame";
 import BetBar from "@/components/game/BetBar";
 import ResultPop from "@/components/game/ResultPop";
 import RecentResults from "@/components/game/RecentResults";
 import { useBalance } from "@/components/BalanceProvider";
-import { messageFor } from "@/lib/errors";
+import { messageFor, needsRefresh } from "@/lib/errors";
 import { formatChips } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { GameInfo } from "@/games/catalog";
@@ -72,8 +73,15 @@ export default function RouletteGame({
 
   const total = totalBet(bets);
   const overMax = total > maxBet;
-  const hint = error ?? (overMax ? messageFor("bet_above_max") : null);
-  const disabled = total === 0 || total > balance || overMax;
+  const insufficient = total > balance;
+  const hint =
+    error ??
+    (overMax
+      ? messageFor("bet_above_max")
+      : insufficient
+        ? messageFor("insufficient_balance")
+        : null);
+  const disabled = total === 0 || insufficient || overMax;
 
   function place(target: BetTarget) {
     if (busy) return;
@@ -101,11 +109,9 @@ export default function RouletteGame({
       });
       if (rpcError) {
         setBusy(false);
-        if (rpcError.message === "not_authenticated") {
-          router.push("/login");
-          return;
-        }
         setError(messageFor(rpcError.message));
+        // Session loss / unknown errors: let the server guard redirect or resync.
+        if (needsRefresh(rpcError.message)) router.refresh();
         return;
       }
       const round = data as Round;
@@ -119,6 +125,7 @@ export default function RouletteGame({
     } catch {
       setBusy(false);
       setError(messageFor(""));
+      router.refresh();
     }
   }
 
@@ -174,6 +181,16 @@ export default function RouletteGame({
               className="px-4 pt-2 text-center font-serif-ko text-sm text-accent sm:px-8"
             >
               {hint}
+            </p>
+          ) : null}
+          {balance < minBet ? (
+            <p className="px-4 pt-1 text-center font-serif-ko text-sm sm:px-8">
+              <Link
+                href="/lobby"
+                className="text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                로비에서 구제 칩 받기
+              </Link>
             </p>
           ) : null}
           <BetBar

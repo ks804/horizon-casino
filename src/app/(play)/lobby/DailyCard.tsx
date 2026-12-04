@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useBalance } from "@/components/BalanceProvider";
 import { dailyLabel } from "@/lib/daily";
-import { messageFor } from "@/lib/errors";
+import { messageFor, needsRefresh } from "@/lib/errors";
 import { formatSigned } from "@/lib/format";
 
 type ClaimResult = { amount: number; streak: number; balance: number };
@@ -39,6 +39,7 @@ export default function DailyCard({
     setBusy(false);
     if (rpcError) {
       setError(messageFor(rpcError.message));
+      if (needsRefresh(rpcError.message)) router.refresh();
       return;
     }
     const result = data as ClaimResult;

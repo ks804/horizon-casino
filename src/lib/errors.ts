@@ -24,3 +24,17 @@ const MESSAGES: Record<string, string> = {
 export function messageFor(code: string): string {
   return Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : FALLBACK;
 }
+
+/** True for error codes our DB functions raise on purpose (business errors). */
+export function isKnownCode(code: string): boolean {
+  return Object.hasOwn(MESSAGES, code);
+}
+
+/**
+ * Session loss surfaces as PostgREST/Postgres codes (42501, PGRST301...) rather
+ * than our own. Those, and not_authenticated, mean the client should re-sync
+ * with the server via router.refresh().
+ */
+export function needsRefresh(code: string): boolean {
+  return code === "not_authenticated" || !isKnownCode(code);
+}

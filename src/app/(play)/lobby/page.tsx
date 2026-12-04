@@ -20,6 +20,7 @@ export default async function LobbyPage() {
             />
             <RescueCard
               minBet={status.minBet}
+              rescueAmount={status.rescueAmount}
               rescueAvailableAt={status.rescueAvailableAt}
             />
           </div>

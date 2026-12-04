@@ -4,7 +4,8 @@ import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useBalance } from "@/components/BalanceProvider";
-import { messageFor } from "@/lib/errors";
+import { formatChips } from "@/lib/format";
+import { messageFor, needsRefresh } from "@/lib/errors";
 
 const TICK_MS = 15_000;
 
@@ -18,9 +19,11 @@ const getServerNow = () => null;
 
 export default function RescueCard({
   minBet,
+  rescueAmount,
   rescueAvailableAt,
 }: {
   minBet: number;
+  rescueAmount: number;
   rescueAvailableAt: string | null;
 }) {
   const router = useRouter();
@@ -52,6 +55,7 @@ export default function RescueCard({
     setBusy(false);
     if (rpcError) {
       setError(messageFor(rpcError.message));
+      if (needsRefresh(rpcError.message)) router.refresh();
       return;
     }
     setBalance((data as { amount: number; balance: number }).balance);
@@ -76,7 +80,7 @@ export default function RescueCard({
           disabled={busy}
           className="rounded-full border border-accent px-6 py-2.5 text-sm text-accent transition-colors hover:bg-accent hover:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
-          구제 칩 500 받기
+          구제 칩 {formatChips(rescueAmount)} 받기
         </button>
       )}
       {error && (

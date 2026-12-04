@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messageFor } from "@/lib/errors";
+import { isKnownCode, messageFor, needsRefresh } from "@/lib/errors";
 
 const table: [string, string][] = [
   ["not_authenticated", "로그인이 필요해요."],
@@ -29,5 +29,17 @@ describe("messageFor", () => {
   it("falls back for unknown codes", () => {
     expect(messageFor("invalid_payout")).toBe("잠시 후 다시 시도해 주세요.");
     expect(messageFor("")).toBe("잠시 후 다시 시도해 주세요.");
+  });
+});
+
+describe("session-loss detection", () => {
+  it("treats our DB codes as known and everything else as needing a refresh", () => {
+    expect(isKnownCode("too_fast")).toBe(true);
+    expect(isKnownCode("42501")).toBe(false);
+    expect(needsRefresh("too_fast")).toBe(false);
+    expect(needsRefresh("not_authenticated")).toBe(true);
+    expect(needsRefresh("permission denied for function play_roulette")).toBe(true);
+    expect(needsRefresh("JWT expired")).toBe(true);
+    expect(needsRefresh("toString")).toBe(true);
   });
 });

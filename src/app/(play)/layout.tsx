@@ -4,7 +4,8 @@ import { BalanceProvider } from "@/components/BalanceProvider";
 import TopBar from "@/components/TopBar";
 
 // Every route under (play) needs a signed-in, onboarded player. The guard runs
-// here once, so pages below must not call enforceAccess again.
+// here, but layouts do not re-run on client navigation, so each page also calls
+// enforceAccess(<path>). The status lookup is request-cached, so that is free.
 async function PlayShell({ children }: { children: ReactNode }) {
   const status = await enforceAccess("/lobby");
   if (!status) return null; // unreachable: enforceAccess redirects signed-out users
