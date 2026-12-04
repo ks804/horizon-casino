@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import GameFrame from "@/components/game/GameFrame";
 import BetBar from "@/components/game/BetBar";
 import ResultPop from "@/components/game/ResultPop";
 import RecentResults from "@/components/game/RecentResults";
+import { useHeldRound } from "@/components/game/useHeldRound";
 import { useBalance } from "@/components/BalanceProvider";
 import { messageFor, needsRefresh } from "@/lib/errors";
 import { formatChips } from "@/lib/format";
@@ -53,23 +54,8 @@ export default function RouletteGame({
   const [popKey, setPopKey] = useState("none");
   const [recent, setRecent] = useState<Recent[]>([]);
   const [error, setError] = useState<string | null>(null);
-  // The outcome stays here until the wheel stops, so nothing leaks early.
-  const roundRef = useRef<Round | null>(null);
-  const mountedRef = useRef(false);
-
-  // The provider outlives this page. If the player leaves mid-spin the round is
-  // already settled on the server, so commit the held balance on unmount.
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      const held = roundRef.current;
-      if (held) {
-        roundRef.current = null;
-        setBalance(held.balance);
-      }
-    };
-  }, [setBalance]);
+  // The outcome is held until the wheel stops, so nothing leaks early.
+  const { hold, release } = useHeldRound<Round>();
 
   const total = totalBet(bets);
   const overMax = total > maxBet;
@@ -115,11 +101,7 @@ export default function RouletteGame({
         return;
       }
       const round = data as Round;
-      if (!mountedRef.current) {
-        setBalance(round.balance);
-        return;
-      }
-      roundRef.current = round;
+      hold(round);
       setResult(round.result);
       setSpinKey((k) => k + 1);
     } catch {
@@ -130,9 +112,8 @@ export default function RouletteGame({
   }
 
   function onWheelDone() {
-    const round = roundRef.current;
+    const round = release();
     if (!round) return;
-    roundRef.current = null;
     setBalance(round.balance);
     setPopKey(String(round.round_id));
     setPendingPayout(round.payout);
