@@ -10,13 +10,15 @@ export default function LoginButtons() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function signIn(provider: "google" | "kakao") {
+  // Google only: Kakao's developer policy (Art. 3 and Art. 4 item 9) bars
+  // casino-themed services from Kakao Login even with play money.
+  async function signIn() {
     setPending(true);
     setError(null);
     try {
       const supabase = createClient();
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: "google",
         options: { redirectTo: `${location.origin}/auth/callback` },
       });
       // On success the browser navigates away, so stay disabled.
@@ -33,17 +35,9 @@ export default function LoginButtons() {
         type="button"
         className={btn}
         disabled={pending}
-        onClick={() => signIn("google")}
+        onClick={signIn}
       >
         구글로 계속하기
-      </button>
-      <button
-        type="button"
-        className={btn}
-        disabled={pending}
-        onClick={() => signIn("kakao")}
-      >
-        카카오로 계속하기
       </button>
       {error ? (
         <p role="alert" className="text-center text-sm text-accent">

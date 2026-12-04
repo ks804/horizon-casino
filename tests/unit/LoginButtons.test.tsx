@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe("LoginButtons", () => {
-  it("shows an error and re-enables the buttons when sign-in fails", async () => {
+  it("shows an error and re-enables the button when sign-in fails", async () => {
     signInWithOAuth.mockResolvedValue({ error: { message: "boom" } });
     const user = userEvent.setup();
     render(<LoginButtons />);
@@ -23,19 +23,32 @@ describe("LoginButtons", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "로그인에 실패했어요. 다시 시도해 주세요.",
     );
-    for (const b of screen.getAllByRole("button")) {
-      expect((b as HTMLButtonElement).disabled).toBe(false);
-    }
+    expect(
+      (screen.getByRole("button", { name: "구글로 계속하기" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
   });
 
-  it("disables both buttons while a request is pending", async () => {
+  it("offers Google sign-in only", () => {
+    render(<LoginButtons />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "구글로 계속하기",
+    ]);
+    expect(screen.queryByText(/카카오/)).toBeNull();
+  });
+
+  it("disables the button while a request is pending", async () => {
     signInWithOAuth.mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     render(<LoginButtons />);
-    await user.click(screen.getByRole("button", { name: "카카오로 계속하기" }));
-    for (const b of screen.getAllByRole("button")) {
-      expect((b as HTMLButtonElement).disabled).toBe(true);
-    }
+    await user.click(screen.getByRole("button", { name: "구글로 계속하기" }));
+    expect(signInWithOAuth).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "google" }),
+    );
+    expect(
+      (screen.getByRole("button", { name: "구글로 계속하기" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

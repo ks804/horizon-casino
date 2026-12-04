@@ -6,7 +6,7 @@ HORIZON을 내 컴퓨터에서 실제 Supabase 프로젝트에 연결해 돌리�
 
 - Node.js 20.9 이상(Next.js 16 최소 요구 버전)
 - Supabase 계정(무료 플랜이면 충분하다)
-- Google Cloud 계정, Kakao Developers 계정
+- Google Cloud 계정
 
 ## 1. Supabase 프로젝트 만들기
 
@@ -46,7 +46,9 @@ npx supabase db push
 
 ## 4. 로그인(OAuth) 설정
 
-Google과 Kakao 콘솔에는 아래 Supabase 콜백 주소 하나만 넣는다. Supabase의 URL Configuration에는 이 주소가 아니라 앱 주소를 넣는다(아래 Supabase 항목).
+로그인은 구글만 쓴다. 카카오 로그인은 카카오 디벨로퍼스 운영정책상 카지노 주제 서비스에 쓸 수 없다(설계 문서 5.7).
+
+Google 콘솔에는 아래 Supabase 콜백 주소를 넣는다. Supabase의 URL Configuration에는 이 주소가 아니라 앱 주소를 넣는다(아래 Supabase 항목).
 
 ```
 https://<ref>.supabase.co/auth/v1/callback
@@ -60,21 +62,10 @@ https://<ref>.supabase.co/auth/v1/callback
    - 승인된 리디렉션 URI: 위의 Supabase 콜백 주소
 3. 발급된 클라이언트 ID와 보안 비밀번호는 Supabase 대시보드에만 입력한다.
 
-### Kakao
-
-1. Kakao Developers에서 **앱 → 앱 만들기**로 앱을 만든다.
-2. **앱 설정 → 앱 → 플랫폼 키**에서 REST API 키를 연다.
-   - **카카오 로그인 Redirect URI**에 위의 Supabase 콜백 주소를 넣는다.
-   - **카카오 로그인 Client Secret** 코드를 확인하고 사용을 켠다.
-3. **제품 설정 → 카카오 로그인 → 일반**에서 사용 상태를 ON으로 바꾼다.
-4. **제품 설정 → 카카오 로그인 → 동의 항목**에서 `profile_nickname`과 `profile_image`를 켠다. `account_email`은 비즈 앱에서만 쓸 수 있고 이 앱은 이메일이 필요 없으니 켜지 않는다.
-5. Supabase에 넣을 값은 **REST API 키**(Client ID 자리)와 **Client Secret 코드**다.
-
 ### Supabase
 
-1. **Authentication → Sign In / Providers**에서 Google과 Kakao를 켜고 위 값을 입력한다.
-2. Kakao 설정의 **Allow users without an email**을 켠다. 이 설정이 없으면 이메일 동의를 받기 위해 카카오 비즈 앱 전환이 필요하다.
-3. **Authentication → URL Configuration**
+1. **Authentication → Sign In / Providers**에서 Google을 켜고 위 값을 입력한다.
+2. **Authentication → URL Configuration**
    - Site URL: `http://localhost:3000`
    - Redirect URLs: `http://localhost:3000/auth/callback`
 
@@ -110,7 +101,6 @@ npm run build   # 환경 변수 없이도 통과해야 한다
 - [ ] 돌리기를 아주 빠르게 두 번 누르면 한 번은 "조금 천천히 눌러 주세요."가 뜬다
 - [ ] 로그아웃 → `/lobby`로 가면 `/login`으로 이동한다
 - [ ] 한 탭에서 로그아웃하고 다른 탭에서 돌리기를 누르면 `/login`으로 이동한다
-- [ ] 카카오 로그인으로 같은 흐름을 한 번 더 확인한다
 
 원장 합계가 잔액과 같은지 SQL Editor에서 확인한다.
 
