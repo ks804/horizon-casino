@@ -160,6 +160,36 @@ describe("MinesGame", () => {
     expect(chipButtons().every((b) => !b.disabled)).toBe(true);
   });
 
+  it("hitting a mine keeps keyboard focus on the pressed cell", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        ...active,
+        status: "settled",
+        outcome: "mine",
+        mines: [3, 7, 12],
+        hit: 7,
+        payout: 0,
+        multiplier: 0,
+        next_multiplier: null,
+      },
+      error: null,
+    });
+    setup(active);
+    const pressed = screen.getByRole("button", { name: "2행 3열" }) as HTMLButtonElement;
+    await userEvent.click(pressed);
+    const hit = (await screen.findByRole("button", {
+      name: "2행 3열 터진 지뢰",
+    })) as HTMLButtonElement;
+    expect(hit).toBe(pressed);
+    expect(hit.disabled).toBe(false);
+    expect(document.activeElement).toBe(hit);
+    await userEvent.click(hit);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    // The next tab stops are the chips and the start button.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(chipButtons()[0]);
+  });
+
   it("cashing out pays and updates the balance", async () => {
     const live = { ...active, revealed: [7], multiplier: 1.12, cashout: 112 };
     rpc.mockResolvedValue({

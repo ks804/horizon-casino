@@ -64,6 +64,59 @@ describe("MinesBoard", () => {
     expect(screen.getByRole("button", { name: "3행 3열 지뢰" })).toBeTruthy();
     const all = screen.getAllByRole("button") as HTMLButtonElement[];
     expect(all).toHaveLength(25);
+    expect(all.filter((b) => !b.disabled)).toEqual([cell("2행 3열 터진 지뢰")]);
+  });
+
+  it("after a mine hit the hit cell keeps focus but cannot be pressed", async () => {
+    const onReveal = vi.fn();
+    const view = render(
+      <MinesBoard state={base} onReveal={onReveal} busy={false} />,
+    );
+    const pressed = cell("2행 3열");
+    pressed.focus();
+    view.rerender(
+      <MinesBoard
+        state={{
+          ...base,
+          status: "settled",
+          outcome: "mine",
+          mines: [3, 7, 12],
+          hit: 7,
+          payout: 0,
+          multiplier: 0,
+        }}
+        onReveal={onReveal}
+        busy={false}
+      />,
+    );
+    const hit = cell("2행 3열 터진 지뢰");
+    expect(hit).toBe(pressed);
+    // Natively disabled, it would drop keyboard focus to <body>.
+    expect(hit.disabled).toBe(false);
+    expect(hit.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(hit);
+    await userEvent.click(hit);
+    expect(onReveal).not.toHaveBeenCalled();
+    expect(hit.className).not.toContain("hover:");
+  });
+
+  it("a round cashed out leaves no cell focusable", () => {
+    render(
+      <MinesBoard
+        state={{
+          ...base,
+          status: "settled",
+          revealed: [7],
+          outcome: "cashout",
+          mines: [3, 12, 20],
+          payout: 112,
+          multiplier: 1.12,
+        }}
+        onReveal={() => {}}
+        busy={false}
+      />,
+    );
+    const all = screen.getAllByRole("button") as HTMLButtonElement[];
     expect(all.every((b) => b.disabled)).toBe(true);
   });
 
