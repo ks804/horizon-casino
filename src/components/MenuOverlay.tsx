@@ -53,6 +53,20 @@ export default function MenuOverlay({
         >
           로비
         </Link>
+        <Link
+          href="/ranking"
+          onClick={onClose}
+          className="font-serif-ko text-3xl text-fg hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          랭킹
+        </Link>
+        <Link
+          href="/me"
+          onClick={onClose}
+          className="font-serif-ko text-3xl text-fg hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          내 정보
+        </Link>
         <form action={signOut}>
           <button
             type="submit"

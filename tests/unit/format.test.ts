@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatChips, formatMultiplier, formatSigned } from "@/lib/format";
+import {
+  formatChips,
+  formatMultiplier,
+  formatSigned,
+  formatWeekRange,
+} from "@/lib/format";
 
 describe("formatChips", () => {
   it("adds thousands separators", () => {
@@ -24,4 +29,11 @@ describe("formatMultiplier", () => {
     expect(formatMultiplier(1.2857)).toBe("1.29×");
     expect(formatMultiplier(2277)).toBe("2,277×");
   });
+});
+
+describe("formatWeekRange", () => {
+  it("spans Monday to Sunday", () =>
+    expect(formatWeekRange("2026-11-30")).toBe("11월 30일 ~ 12월 6일"));
+  it("crosses the year end", () =>
+    expect(formatWeekRange("2026-12-28")).toBe("12월 28일 ~ 1월 3일"));
 });

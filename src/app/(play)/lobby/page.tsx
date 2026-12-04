@@ -3,6 +3,7 @@ import { enforceAccess } from "@/lib/guard";
 import DailyCard from "./DailyCard";
 import RescueCard from "./RescueCard";
 import GameTiles from "./GameTiles";
+import LobbyRanking from "./LobbyRanking";
 
 // Layout checks do not re-run on client navigation, so each page guards itself.
 // getMyStatus is request-cached, so this adds no extra RPC.
@@ -32,7 +33,13 @@ async function Lobby() {
           className="flex min-h-40 flex-col gap-3 rounded-xl border border-line p-5"
         >
           <h2 className="text-sm font-semibold text-accent">주간 랭킹</h2>
-          <p className="text-sm text-muted">주간 랭킹은 곧 열려요</p>
+          <Suspense
+            fallback={
+              <p className="text-sm text-muted">랭킹을 불러오는 중이에요.</p>
+            }
+          >
+            <LobbyRanking />
+          </Suspense>
         </aside>
       </div>
     </main>
