@@ -3,11 +3,15 @@ import { enforceAccess } from "@/lib/guard";
 import { getChipHistory, getGameStats } from "@/lib/queries";
 import AttendanceSummary from "./AttendanceSummary";
 import ChipHistory from "./ChipHistory";
+import DeleteAccount from "./DeleteAccount";
 import GameStats from "./GameStats";
+import NicknameForm from "./NicknameForm";
 
 async function Me() {
   const status = await enforceAccess("/me");
   if (!status) return null; // enforceAccess redirects signed-out users
+  const nickname = status.nickname;
+  if (!nickname) return null; // enforceAccess redirects users not onboarded yet
   const [stats, history] = await Promise.all([
     getGameStats(),
     getChipHistory(),
@@ -35,7 +39,17 @@ async function Me() {
         <h2 className="text-sm font-semibold text-accent">칩 변동 내역</h2>
         <ChipHistory rows={history} />
       </section>
-      {/* Task 6: nickname change and account deletion go here. */}
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-semibold text-accent">닉네임 변경</h2>
+        <NicknameForm
+          nickname={nickname}
+          changeableAt={status.nicknameChangeableAt}
+        />
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-semibold text-accent">회원 탈퇴</h2>
+        <DeleteAccount nickname={nickname} />
+      </section>
     </main>
   );
 }
