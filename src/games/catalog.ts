@@ -38,7 +38,7 @@ export const GAMES: GameInfo[] = [
     titleKo: "마인즈",
     rule: "지뢰를 피해 칸을 열수록 배율이 오르고, 언제든 멈출 수 있다",
     maxMultiplier: "2,277×",
-    available: false,
+    available: true,
   },
 ];
 
