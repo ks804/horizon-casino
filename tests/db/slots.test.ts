@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SLOT_STRIP } from "@/games/slots/rules";
+import {
+  SLOT_STRIP,
+  SLOT_THREE_OF_A_KIND,
+  SLOT_TWO_STARS,
+  type SlotSymbol,
+} from "@/games/slots/rules";
 import { asUser, createTestDb, createUser, onboardDirect, type TestDb } from "./harness";
 
 let t: TestDb;
@@ -55,6 +60,18 @@ describe("slots paytable", () => {
     [["blackhole", "blackhole", "blackhole"], 5000, 2500000],
   ])("pays %j at bet %i -> %i", async (reels, bet, expected) => {
     expect(await payoutOf(bet, reels)).toBe(expected);
+  });
+
+  // The paytable on screen is drawn from these constants, so they must match SQL.
+  it.each(Object.entries(SLOT_THREE_OF_A_KIND) as [SlotSymbol, number][])(
+    "three %s pay the on-screen %d×",
+    async (symbol, multiplier) => {
+      expect(await payoutOf(100, [symbol, symbol, symbol])).toBe(100 * multiplier);
+    },
+  );
+
+  it("two stars pay the on-screen multiplier", async () => {
+    expect(await payoutOf(100, ["star", "star", "planet"])).toBe(100 * SLOT_TWO_STARS);
   });
 
   it("expected return and hit rate", async () => {
