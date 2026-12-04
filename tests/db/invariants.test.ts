@@ -17,7 +17,7 @@ function privilegeViolations(db: TestDb) {
      join pg_namespace n on n.oid = c.relnamespace
      cross join (values ('anon'), ('authenticated')) as r(rolname)
      cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('SELECT')) as p(priv)
-     where n.nspname = 'public' and c.relkind in ('r', 'p')
+     where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f')
        and (p.priv <> 'SELECT' or r.rolname = 'anon')
        and case when p.priv in ('SELECT', 'INSERT', 'UPDATE')
                 then has_any_column_privilege(r.rolname, c.oid, p.priv)
@@ -88,6 +88,36 @@ describe("catalog invariants (guard every migration)", () => {
     expect(fns.length).toBeGreaterThan(0);
     for (const f of fns) {
       expect(f, f.proname).toMatchObject({ secdef: true, anon: false, authed: false });
+    }
+  });
+
+  it("no function in public is executable by anon", async () => {
+    const rows = await t.query<{ proname: string }>(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')`,
+    );
+    expect(rows.map((r) => r.proname)).toEqual([]);
+  });
+
+  it("every SECURITY DEFINER function in public has a fixed search_path", async () => {
+    const rows = await t.query<{ proname: string }>(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.prosecdef
+         and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`,
+    );
+    expect(rows.map((r) => r.proname)).toEqual([]);
+  });
+
+  it("privilege check covers views (fixture db, isolated)", async () => {
+    const f = await createTestDb();
+    try {
+      await f.query("create view public.fixture_view as select 1 as x");
+      await f.query("grant select on public.fixture_view to anon");
+      expect(await privilegeViolations(f)).toEqual(
+        expect.arrayContaining([{ tbl: "fixture_view", role: "anon", priv: "SELECT" }]),
+      );
+    } finally {
+      await f.close();
     }
   });
 });
