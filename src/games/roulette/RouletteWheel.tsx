@@ -7,27 +7,13 @@ import {
   POCKET_DEGREES,
   WHEEL_ORDER,
   nextRotation,
+  wedgePath,
 } from "./wheel";
 
 const SPIN_MS = 4000;
 const R_OUT = 96;
 const R_IN = 60;
 const R_TEXT = 79;
-
-function polar(r: number, deg: number): [number, number] {
-  const rad = (deg * Math.PI) / 180;
-  return [r * Math.sin(rad), -r * Math.cos(rad)];
-}
-
-function wedge(i: number): string {
-  const a0 = (i - 0.5) * POCKET_DEGREES;
-  const a1 = (i + 0.5) * POCKET_DEGREES;
-  const [x0, y0] = polar(R_OUT, a0);
-  const [x1, y1] = polar(R_OUT, a1);
-  const [x2, y2] = polar(R_IN, a1);
-  const [x3, y3] = polar(R_IN, a0);
-  return `M${x0} ${y0}A${R_OUT} ${R_OUT} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${R_IN} ${R_IN} 0 0 0 ${x3} ${y3}Z`;
-}
 
 type Props = {
   result: number | null;
@@ -91,7 +77,7 @@ export default function RouletteWheel({ result, spinKey, onDone }: Props) {
         {WHEEL_ORDER.map((n, i) => (
           <g key={n}>
             <path
-              d={wedge(i)}
+              d={wedgePath(i, R_OUT, R_IN)}
               fill={POCKET_COLORS[colorOf(n)]}
               stroke="#050505"
               strokeWidth={0.4}
