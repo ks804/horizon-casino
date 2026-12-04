@@ -181,6 +181,21 @@ describe("economy primitives", () => {
     expect(Number(s.s)).toBe(await balanceOf(u));
   });
 
+  it("_lock_player rejects missing, unonboarded and banned players", async () => {
+    const ok = await player();
+    const banned = await player();
+    await t.query("update profiles set is_banned = true where id = $1", [banned]);
+    const fresh = await createUser(t);
+    await expect(t.query("select * from public._lock_player(null)")).rejects.toThrow("not_authenticated");
+    await expect(t.query("select * from public._lock_player($1)", [fresh])).rejects.toThrow("not_onboarded");
+    await expect(
+      t.query("select * from public._lock_player($1)", [crypto.randomUUID()]),
+    ).rejects.toThrow("not_onboarded");
+    await expect(t.query("select * from public._lock_player($1)", [banned])).rejects.toThrow("banned");
+    const [row] = await t.query<{ id: string }>("select * from public._lock_player($1)", [ok]);
+    expect(row.id).toBe(ok);
+  });
+
   it("authenticated cannot call internal functions", async () => {
     const a = await player();
     await expect(
