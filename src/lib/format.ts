@@ -28,3 +28,21 @@ export function formatWeekRange(weekStart: string): string {
   const start = Date.UTC(y, m - 1, d);
   return `${monthDay(start)} ~ ${monthDay(start + 6 * DAY_MS)}`;
 }
+
+const kstParts = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "2026-12-04T07:05:00Z" -> "12월 4일 16:05" (Korea time, 24-hour clock). */
+export function formatKstDateTime(iso: string): string {
+  const p: Record<string, string> = {};
+  for (const part of kstParts.formatToParts(new Date(iso))) {
+    p[part.type] = part.value;
+  }
+  return `${p.month}월 ${p.day}일 ${p.hour.padStart(2, "0")}:${p.minute.padStart(2, "0")}`;
+}
