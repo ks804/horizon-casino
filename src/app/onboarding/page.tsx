@@ -14,7 +14,9 @@ async function OnboardingContent() {
 
 export default function OnboardingPage() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={<div className="min-h-screen bg-bg" aria-busy="true" />}
+    >
       <OnboardingContent />
     </Suspense>
   );

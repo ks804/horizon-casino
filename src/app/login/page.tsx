@@ -31,7 +31,9 @@ export default function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   return (
-    <Suspense>
+    <Suspense
+      fallback={<div className="min-h-screen bg-bg" aria-busy="true" />}
+    >
       <LoginContent searchParams={searchParams} />
     </Suspense>
   );

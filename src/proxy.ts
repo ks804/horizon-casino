@@ -14,19 +14,37 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet, headers) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
           response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
-          Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
+          Object.entries(headers ?? {}).forEach(([k, v]) =>
+            response.headers.set(k, v),
+          );
         },
       },
     },
   );
 
   // Triggers the token refresh. Do not put logic between client creation and this call.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // Signed-in visitors skip the landing page. Only "/" is handled here: the
+  // login page guards itself, which keeps proxy and page logic from looping.
+  if (data?.claims && request.nextUrl.pathname === "/") {
+    const redirect = NextResponse.redirect(new URL("/lobby", request.url), 307);
+    // Carry over the refreshed session cookies and cache headers.
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    response.headers.forEach((value, key) => {
+      if (key === "cache-control" || key === "expires" || key === "pragma") {
+        redirect.headers.set(key, value);
+      }
+    });
+    return redirect;
+  }
 
   return response;
 }
