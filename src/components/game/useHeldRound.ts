@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { useBalance } from "@/components/BalanceProvider";
 
 /**
@@ -19,9 +19,12 @@ export function useHeldRound<T extends { balance: number }>(): {
   const { setBalance } = useBalance();
   const heldRef = useRef<T | null>(null);
   // True while mounted and shown; effects are torn down on hide as on unmount.
+  // A layout effect flips it inside the commit that hides or shows the page,
+  // so a round landing before passive effects run is never held while hidden
+  // (to replay on return) or committed unanimated while visible.
   const shownRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     shownRef.current = true;
     return () => {
       shownRef.current = false;

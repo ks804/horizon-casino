@@ -60,6 +60,14 @@ describe("BetBar layout", () => {
     expect(row.contains(group)).toBe(false);
   });
 
+  it("the action label never wraps and the action never shrinks for the bet label", () => {
+    render(<BetBar {...base} actionLabel="멈추기 ◆ 11,385,000" />);
+    const action = screen.getByRole("button", { name: "멈추기 ◆ 11,385,000" });
+    expect(action.className.split(" ")).toEqual(
+      expect.arrayContaining(["whitespace-nowrap", "shrink-0"]),
+    );
+  });
+
   it("chipsDisabled locks the chips but not the action", () => {
     render(<BetBar {...base} chipsDisabled />);
     const group = screen.getByRole("group", { name: "칩 선택" });

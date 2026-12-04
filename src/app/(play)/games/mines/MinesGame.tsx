@@ -17,6 +17,10 @@ import type { MinesState } from "@/games/mines/types";
 
 type Recent = { label: string; highlight: boolean };
 
+// The bet label may wrap on a narrow screen; the no-break space keeps ◆ on
+// the same line as its amount.
+const stake = (n: number) => `◆ ${formatChips(n)}`;
+
 // The server already knows the real state; these two mean ours is stale.
 const RESYNC_CODES = ["mines_in_progress", "round_not_active"];
 
@@ -173,12 +177,12 @@ export default function MinesGame({
             onSelect={setSelectedChip}
             betLabel={
               active && state
-                ? `베팅 ◆ ${formatChips(state.bet)}${
+                ? `베팅 ${stake(state.bet)}${
                     state.next_multiplier !== null
                       ? ` · 다음 ${formatMultiplier(state.next_multiplier)}`
                       : ""
                   }`
-                : `베팅 ◆ ${formatChips(selectedChip)}`
+                : `베팅 ${stake(selectedChip)}`
             }
             actionLabel={
               !active

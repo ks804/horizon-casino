@@ -78,16 +78,19 @@ export default function MinesBoard({
                   ? "mine"
                   : "hidden";
           const pressable = live && kind === "hidden" && !busy;
+          // In a live round every cell stays focusable, so focus survives a
+          // press and its reveal; the ones that cannot be pressed now say so
+          // instead. Once the round is over nothing here can be pressed again,
+          // but the cell that hit a mine was just pressed and may hold focus:
+          // natively disabled, it would drop focus to the page.
+          const focusable = live || kind === "hit";
           return (
             <button
               key={cell}
               type="button"
               aria-label={`${cellName(cell)}${SUFFIX[kind]}`}
-              // With no live round nothing here can be pressed again. In a live
-              // round every cell stays focusable, so focus survives a press and
-              // its reveal; the ones that cannot be pressed now say so instead.
-              disabled={!live}
-              aria-disabled={live && !pressable ? "true" : undefined}
+              disabled={!focusable}
+              aria-disabled={focusable && !pressable ? "true" : undefined}
               onClick={() => {
                 if (pressable) onReveal(cell);
               }}

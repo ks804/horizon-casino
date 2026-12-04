@@ -54,7 +54,7 @@ export default function BetBar({
           disabled={disabled || busy}
           aria-busy={busy ? "true" : undefined}
           onClick={onAction}
-          className="min-h-11 rounded-full border border-accent px-6 font-serif-ko text-base text-accent transition-colors hover:bg-accent hover:text-bg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent"
+          className="min-h-11 shrink-0 rounded-full border border-accent px-4 font-serif-ko text-base whitespace-nowrap text-accent transition-colors hover:bg-accent hover:text-bg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent sm:px-6"
         >
           {actionLabel}
         </button>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Activity, useEffect } from "react";
+import { Activity, useEffect, useLayoutEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { BalanceProvider, useBalance } from "@/components/BalanceProvider";
@@ -22,8 +22,22 @@ function Holder() {
   return null;
 }
 
+// Runs `run` in the layout phase of the commit that renders it, before any
+// passive effect: the earliest a round response can land after Activity
+// hides or shows the page. It sits after the Activity, as a later sibling.
+function SameCommit({ run }: { run?: () => void }) {
+  useLayoutEffect(() => {
+    run?.();
+  }, [run]);
+  return null;
+}
+
 function setup() {
-  const tree = (showHolder: boolean, mode: "visible" | "hidden" = "visible") => (
+  const tree = (
+    showHolder: boolean,
+    mode: "visible" | "hidden" = "visible",
+    run?: () => void,
+  ) => (
     <BalanceProvider initial={10000} version={1}>
       <Probe />
       {showHolder ? (
@@ -31,13 +45,14 @@ function setup() {
           <Holder />
         </Activity>
       ) : null}
+      <SameCommit run={run} />
     </BalanceProvider>
   );
   const view = render(tree(true));
   return {
     unmountHolder: () => view.rerender(tree(false)),
-    hideHolder: () => view.rerender(tree(true, "hidden")),
-    showHolder: () => view.rerender(tree(true, "visible")),
+    hideHolder: (run?: () => void) => view.rerender(tree(true, "hidden", run)),
+    showHolder: (run?: () => void) => view.rerender(tree(true, "visible", run)),
   };
 }
 
@@ -92,6 +107,31 @@ describe("useHeldRound", () => {
     });
     expect(held).toBe(true);
     expect(screen.getByTestId("bal").textContent).toBe("9700");
+  });
+
+  it("a round landing in the commit that hides the page is committed, not held", () => {
+    const { hideHolder, showHolder } = setup();
+    let held: boolean | undefined;
+    hideHolder(() => {
+      held = api.hold({ balance: 9700 });
+    });
+    expect(held).toBe(false);
+    expect(screen.getByTestId("bal").textContent).toBe("9700");
+    expect(api.release()).toBeNull();
+    showHolder();
+    expect(screen.getByTestId("bal").textContent).toBe("9700");
+  });
+
+  it("a round landing in the commit that shows the page again is held to animate", () => {
+    const { hideHolder, showHolder } = setup();
+    hideHolder();
+    let held: boolean | undefined;
+    showHolder(() => {
+      held = api.hold({ balance: 9600 });
+    });
+    expect(held).toBe(true);
+    expect(screen.getByTestId("bal").textContent).toBe("10000");
+    expect(api.release()).toEqual({ balance: 9600 });
   });
 
   it("hold after unmount commits immediately", () => {

@@ -101,6 +101,19 @@ describe("MinesGame", () => {
     ).toBe("status");
   });
 
+  it("the bet label may wrap but never splits ◆ from its amount", () => {
+    setup({ ...active, bet: 5000, revealed: [7], cashout: 5600, next_multiplier: 2277 });
+    // A no-break space: a line may end after "베팅" or "·", never after "◆".
+    expect(screen.getByText(/^베팅 ◆/).textContent).toBe(
+      "베팅 ◆ 5,000 · 다음 2,277×",
+    );
+  });
+
+  it("before a round the bet label keeps ◆ with the chip too", () => {
+    setup();
+    expect(screen.getByText(/^베팅 ◆/).textContent).toBe("베팅 ◆ 100");
+  });
+
   it("the pressed cell stays focusable while the reveal is in flight", async () => {
     let resolve!: (v: unknown) => void;
     rpc.mockReturnValue(new Promise((r) => (resolve = r)));
@@ -145,6 +158,36 @@ describe("MinesGame", () => {
     expect(screen.getByRole("button", { name: "3행 3열 지뢰" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "시작하기" })).toBeTruthy();
     expect(chipButtons().every((b) => !b.disabled)).toBe(true);
+  });
+
+  it("hitting a mine keeps keyboard focus on the pressed cell", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        ...active,
+        status: "settled",
+        outcome: "mine",
+        mines: [3, 7, 12],
+        hit: 7,
+        payout: 0,
+        multiplier: 0,
+        next_multiplier: null,
+      },
+      error: null,
+    });
+    setup(active);
+    const pressed = screen.getByRole("button", { name: "2행 3열" }) as HTMLButtonElement;
+    await userEvent.click(pressed);
+    const hit = (await screen.findByRole("button", {
+      name: "2행 3열 터진 지뢰",
+    })) as HTMLButtonElement;
+    expect(hit).toBe(pressed);
+    expect(hit.disabled).toBe(false);
+    expect(document.activeElement).toBe(hit);
+    await userEvent.click(hit);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    // The next tab stops are the chips and the start button.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(chipButtons()[0]);
   });
 
   it("cashing out pays and updates the balance", async () => {
