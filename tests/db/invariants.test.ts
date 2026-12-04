@@ -155,6 +155,7 @@ describe("catalog invariants (guard every migration)", () => {
       "claim_rescue",
       "complete_onboarding",
       "get_my_status",
+      "play_plinko",
       "play_roulette",
     ]);
   });
