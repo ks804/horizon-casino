@@ -197,3 +197,24 @@ describe("get_my_status", () => {
     });
   });
 });
+
+describe("streak shown on screen", () => {
+  it("streak shows 0 after a missed day", async () => {
+    const u = await player();
+    const cases: [number, number][] = [
+      [0, 5],
+      [1, 5],
+      [2, 0],
+    ];
+    for (const [daysAgo, shown] of cases) {
+      await t.query(
+        "update profiles set daily_streak = 5, last_daily_date = public._kst_date(now()) - $2::int where id = $1",
+        [u, daysAgo],
+      );
+      expect((await status(u)).daily_streak).toBe(shown);
+    }
+    // the stored streak is untouched; claiming after a missed day restarts at 1
+    const [r] = await asUser<{ r: Record<string, number> }>(t, u, "select public.claim_daily() as r");
+    expect(r.r.streak).toBe(1);
+  });
+});

@@ -165,9 +165,11 @@ describe("catalog invariants (guard every migration)", () => {
        order by p.proname`,
     );
     expect(rows.map((r) => r.proname)).toEqual([
+      "change_nickname",
       "claim_daily",
       "claim_rescue",
       "complete_onboarding",
+      "get_my_game_stats",
       "get_my_status",
       "get_weekly_ranking",
       "mines_cashout",
