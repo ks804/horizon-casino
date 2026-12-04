@@ -72,14 +72,14 @@ export default function RouletteWheel({ result, spinKey, onDone }: Props) {
       aria-label="룰렛 휠"
       className="mx-auto w-full max-w-sm"
     >
-      <circle r={R_OUT + 6} fill="#1c1915" />
+      <circle r={R_OUT + 6} fill="var(--color-line)" />
       <g ref={rotorRef} style={{ transformOrigin: "0 0" }}>
         {WHEEL_ORDER.map((n, i) => (
           <g key={n}>
             <path
               d={wedgePath(i, R_OUT, R_IN)}
               fill={POCKET_COLORS[colorOf(n)]}
-              stroke="#050505"
+              stroke="var(--color-bg)"
               strokeWidth={0.4}
             />
             <text
@@ -87,7 +87,7 @@ export default function RouletteWheel({ result, spinKey, onDone }: Props) {
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={7}
-              fill="#ece6dc"
+              fill="var(--color-fg)"
               className="font-mono"
             >
               {n}
@@ -96,13 +96,13 @@ export default function RouletteWheel({ result, spinKey, onDone }: Props) {
         ))}
         <circle
           r={R_IN - 4}
-          fill="#050505"
-          stroke="#e9c27a"
+          fill="var(--color-bg)"
+          stroke="var(--color-accent)"
           strokeWidth={0.6}
         />
       </g>
       {/* Fixed pointer at the top */}
-      <polygon points="-6,-108 6,-108 0,-94" fill="#e9c27a" />
+      <polygon points="-6,-108 6,-108 0,-94" fill="var(--color-accent)" />
     </svg>
   );
 }

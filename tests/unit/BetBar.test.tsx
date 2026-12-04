@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import BetBar, { CHIP_VALUES } from "@/components/game/BetBar";
 
@@ -45,5 +45,30 @@ describe("BetBar", () => {
     expect((btn as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(btn);
     expect(onAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("BetBar layout", () => {
+  it("keeps the chips on one row and the bet label beside the action", () => {
+    render(<BetBar {...base} />);
+    const group = screen.getByRole("group", { name: "칩 선택" });
+    expect(within(group).getAllByRole("button")).toHaveLength(4);
+    const action = screen.getByRole("button", { name: "돌리기" });
+    const row = screen.getByText("베팅 100").parentElement as HTMLElement;
+    expect(row.contains(action)).toBe(true);
+    expect(group.contains(row)).toBe(false);
+    expect(row.contains(group)).toBe(false);
+  });
+
+  it("chipsDisabled locks the chips but not the action", () => {
+    render(<BetBar {...base} chipsDisabled />);
+    const group = screen.getByRole("group", { name: "칩 선택" });
+    for (const chip of within(group).getAllByRole("button")) {
+      expect((chip as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect(
+      (screen.getByRole("button", { name: "돌리기" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
   });
 });
