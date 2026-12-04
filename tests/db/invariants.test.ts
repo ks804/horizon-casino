@@ -157,6 +157,7 @@ describe("catalog invariants (guard every migration)", () => {
       "get_my_status",
       "play_plinko",
       "play_roulette",
+      "play_slots",
     ]);
   });
 });
