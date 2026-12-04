@@ -88,6 +88,10 @@ begin
     raise exception using message = 'not_authenticated';
   end if;
   select * into v_profile from public.profiles where id = v_uid;
+  if not found then
+    -- The account was deleted but the session token is still alive.
+    raise exception using message = 'not_authenticated';
+  end if;
   select * into v_settings from public.app_settings where id = 1;
 
   v_claimed := v_profile.last_daily_date is not null and v_profile.last_daily_date = v_today;

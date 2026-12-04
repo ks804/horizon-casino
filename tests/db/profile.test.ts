@@ -99,6 +99,14 @@ describe("get_my_status nickname_changeable_at", () => {
   });
 });
 
+describe("get_my_status for a deleted account", () => {
+  it("raises not_authenticated when the profile is gone", async () => {
+    const id = await player();
+    await t.query("delete from auth.users where id = $1", [id]);
+    await expect(status(id)).rejects.toThrow("not_authenticated");
+  });
+});
+
 describe("get_my_game_stats", () => {
   it("game stats count only the caller's settled rounds", async () => {
     const me = await player();

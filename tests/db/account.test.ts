@@ -32,7 +32,11 @@ describe("delete_my_account", () => {
     const u = await player("떠날사람");
     await slotRound(u);
     await asUser(t, u, "select public.mines_start($1::bigint)", [100]);
-    expect(await count("public.mines_boards b join public.game_rounds r on r.id = b.round_id where r.user_id = $1", [u])).toBe(1);
+    const [{ id: roundId }] = await t.query<{ id: string }>(
+      "select id from public.game_rounds where user_id = $1 and game = 'mines'",
+      [u],
+    );
+    expect(await count("public.mines_boards where round_id = $1", [roundId])).toBe(1);
 
     await remove(u);
 
@@ -40,7 +44,7 @@ describe("delete_my_account", () => {
     expect(await count("public.profiles where id = $1", [u])).toBe(0);
     expect(await count("public.ledger where user_id = $1", [u])).toBe(0);
     expect(await count("public.game_rounds where user_id = $1", [u])).toBe(0);
-    expect(await count("public.mines_boards", [])).toBe(0);
+    expect(await count("public.mines_boards where round_id = $1", [roundId])).toBe(0);
   });
 
   it("only the caller is deleted", async () => {
@@ -103,6 +107,49 @@ describe("delete_my_account", () => {
     await onboard(back, "멀쩡재가입");
     const [q] = await t.query<{ is_banned: boolean }>("select is_banned from profiles where id = $1", [back]);
     expect(q.is_banned).toBe(false);
+  });
+
+  it("an unban is remembered across delete and rejoin", async () => {
+    const first = await player("정지후탈퇴", { provider: "google", providerId: "g-unban" });
+    await t.query("update public.profiles set is_banned = true where id = $1", [first]);
+    await remove(first);
+    const second = await createUser(t, { provider: "google", providerId: "g-unban" });
+    await onboard(second, "정지재가입2");
+    const banned = (id: string) =>
+      t.query<{ is_banned: boolean }>("select is_banned from profiles where id = $1", [id]).then((r) => r[0].is_banned);
+    expect(await banned(second)).toBe(true);
+
+    await t.query("update public.profiles set is_banned = false where id = $1", [second]);
+    await remove(second);
+    const third = await createUser(t, { provider: "google", providerId: "g-unban" });
+    await onboard(third, "정지해제됨");
+    expect(await banned(third)).toBe(false);
+  });
+
+  it("a ban follows any of the identities", async () => {
+    const first = await createUser(t, { provider: "google", providerId: "g-two" });
+    await t.query("insert into auth.identities (user_id, provider, provider_id) values ($1, 'kakao', 'k-two')", [first]);
+    await onboardDirect(t, first, "두계정정지", 100);
+    await t.query("update public.profiles set is_banned = true where id = $1", [first]);
+    await remove(first);
+
+    const other = await createUser(t, { provider: "kakao", providerId: "k-two" });
+    await onboard(other, "카카오정지");
+    const [p] = await t.query<{ is_banned: boolean }>("select is_banned from profiles where id = $1", [other]);
+    expect(p.is_banned).toBe(true);
+  });
+
+  it("a never-onboarded user leaves nothing behind", async () => {
+    const ghost = await createUser(t, { provider: "google", providerId: "g-ghost" });
+    await remove(ghost);
+    expect(await count("auth.users where id = $1", [ghost])).toBe(0);
+    const [{ n }] = await t.query<{ n: string }>("select count(*) as n from public.deleted_identities");
+    const again = await createUser(t, { provider: "google", providerId: "g-ghost" });
+    const [r] = await onboard(again, "유령재가입");
+    expect(Number(r.r)).toBe(10000);
+    expect(Number(n)).toBe(
+      Number((await t.query<{ n: string }>("select count(*) as n from public.deleted_identities"))[0].n),
+    );
   });
 
   it("deleted players appear without a name in last week", async () => {

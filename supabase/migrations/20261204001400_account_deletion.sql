@@ -91,11 +91,15 @@ begin
     raise exception using message = 'not_authenticated';
   end if;
 
-  insert into public.deleted_identities (identity_hash, was_banned)
-    select h, v_profile.is_banned from public._identity_hashes(v_uid) h
-  on conflict (identity_hash) do update
-    set deleted_at = now(),
-        was_banned = public.deleted_identities.was_banned or excluded.was_banned;
+  -- Someone who never finished onboarding got no signup bonus, so there is
+  -- nothing to remember about them unless they were banned.
+  if v_profile.onboarded_at is not null or v_profile.is_banned then
+    insert into public.deleted_identities (identity_hash, was_banned)
+      select h, v_profile.is_banned from public._identity_hashes(v_uid) h
+    on conflict (identity_hash) do update
+      set deleted_at = now(),
+          was_banned = excluded.was_banned;
+  end if;
 
   delete from auth.users where id = v_uid;
 end;

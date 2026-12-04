@@ -81,20 +81,27 @@ begin
     raise exception using message = 'not_authenticated';
   end if;
 
+  if not exists (
+    select 1 from public.profiles p where p.id = v_uid and p.onboarded_at is not null
+  ) then
+    raise exception using message = 'not_onboarded';
+  end if;
+
   -- Fill in a last week the scheduled job missed.
   perform public._snapshot_weekly_ranking(v_week - 7);
 
-  select coalesce(jsonb_agg(jsonb_build_object(
-           'rank', s.rank, 'nickname', p.nickname, 'net', s.net, 'me', s.user_id = v_uid
-         ) order by s.rank), '[]'::jsonb)
-    into v_top
-  from public._weekly_standings(v_week) s
-  join public.profiles p on p.id = s.user_id
-  where s.rank <= v_limit;
-
-  select jsonb_build_object('rank', s.rank, 'net', s.net) into v_me
-  from public._weekly_standings(v_week) s
-  where s.user_id = v_uid;
+  -- One standings pass feeds both the list and my own row.
+  with st as materialized (
+    select * from public._weekly_standings(v_week)
+  )
+  select
+    (select coalesce(jsonb_agg(jsonb_build_object(
+              'rank', s.rank, 'nickname', p.nickname, 'net', s.net, 'me', s.user_id = v_uid
+            ) order by s.rank), '[]'::jsonb)
+       from st s join public.profiles p on p.id = s.user_id
+      where s.rank <= v_limit),
+    (select jsonb_build_object('rank', s.rank, 'net', s.net) from st s where s.user_id = v_uid)
+    into v_top, v_me;
 
   select jsonb_build_object(
            'week_start', v_week - 7,
@@ -104,7 +111,8 @@ begin
     into v_last
   from public.ranking_entries e
   left join public.profiles p on p.id = e.user_id
-  where e.week_start = v_week - 7;
+  where e.week_start = v_week - 7
+    and (e.user_id is null or not p.is_banned);
 
   return jsonb_build_object('week_start', v_week, 'top', v_top, 'me', v_me, 'last_week', v_last);
 end;

@@ -244,6 +244,32 @@ describe("get_weekly_ranking", () => {
     }
   }, 60_000);
 
+  it("a player banned after the snapshot drops out of last week", async () => {
+    const db = await createTestDb();
+    try {
+      const [a, b, c] = [await player(db, "Quasar"), await player(db, "Rigel"), await player(db, "Sirius")];
+      await settled(db, a, 100, 900, await ago(db, "7 days"));
+      await settled(db, b, 100, 500, await ago(db, "7 days"));
+      await settled(db, c, 100, 300, await ago(db, "7 days"));
+      const before = await ranking(db, b);
+      expect(before.last_week.top.map((r) => r.nickname)).toEqual(["Quasar", "Rigel", "Sirius"]);
+
+      await db.query("update public.profiles set is_banned = true where id = $1", [a]);
+      const after = await ranking(db, b);
+      expect(after.last_week.top).toEqual([
+        { rank: 2, nickname: "Rigel", net: 400, me: true },
+        { rank: 3, nickname: "Sirius", net: 200, me: false },
+      ]);
+    } finally {
+      await db.close();
+    }
+  }, 20_000);
+
+  it("requires an onboarded caller", async () => {
+    const fresh = await createUser(t);
+    await expect(ranking(t, fresh)).rejects.toThrow("not_onboarded");
+  });
+
   it("clients cannot read the snapshot tables", async () => {
     const u = await player(t);
     await expect(asUser(t, u, "select * from public.ranking_entries")).rejects.toThrow(/permission denied/);
