@@ -12,6 +12,9 @@ export type TestDb = {
 const here = __dirname;
 const migrationsDir = join(here, "..", "..", "supabase", "migrations");
 
+// PGlite handle per TestDb, so asUser can hold the transaction mutex end to end.
+const pgOf = new WeakMap<TestDb, PGlite>();
+
 export async function createTestDb(): Promise<TestDb> {
   const pg = new PGlite({ extensions: { pgcrypto } });
   await pg.exec(readFileSync(join(here, "bootstrap.sql"), "utf8"));
@@ -24,13 +27,15 @@ export async function createTestDb(): Promise<TestDb> {
   }
   // Tests fire bets back to back; disable the rate limit.
   await pg.exec("update public.app_settings set min_bet_interval = '0'");
-  return {
+  const db: TestDb = {
     async query<T>(sql: string, params?: unknown[]) {
       const res = await pg.query<T>(sql, params);
       return res.rows;
     },
     close: () => pg.close(),
   };
+  pgOf.set(db, pg);
+  return db;
 }
 
 export async function createUser(
@@ -55,17 +60,17 @@ export async function asUser<T = Record<string, unknown>>(
   sql: string,
   params?: unknown[],
 ): Promise<T[]> {
-  await t.query("begin");
-  try {
-    await t.query(`set local role ${uid === null ? "anon" : "authenticated"}`);
-    await t.query("select set_config('request.jwt.claim.sub', $1, true)", [uid ?? ""]);
-    const rows = await t.query<T>(sql, params);
-    await t.query("commit"); // transaction end also resets the local role
-    return rows;
-  } catch (e) {
-    await t.query("rollback");
-    throw e;
-  }
+  const pg = pgOf.get(t);
+  if (!pg) throw new Error("asUser needs a TestDb from createTestDb");
+  // transaction() holds PGlite's mutex from BEGIN to COMMIT, so concurrent
+  // asUser/query calls cannot interleave. It rolls back and rethrows on error;
+  // ending the transaction also resets the local role.
+  return pg.transaction(async (tx) => {
+    await tx.query(`set local role ${uid === null ? "anon" : "authenticated"}`);
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [uid ?? ""]);
+    const res = await tx.query<T>(sql, params);
+    return res.rows;
+  });
 }
 
 export async function onboardDirect(

@@ -71,4 +71,21 @@ describe("core schema", () => {
     const [r] = await t.query<{ current_user: string }>("select current_user");
     expect(r.current_user).toBe("postgres");
   });
+
+  it("overlapping asUser calls do not interleave", async () => {
+    const a = await createUser(t);
+    const b = await createUser(t);
+    for (let i = 0; i < 5; i++) {
+      const [ra, rb, rc, rd] = await Promise.all([
+        asUser<{ uid: string }>(t, a, "select auth.uid() as uid"),
+        asUser<{ uid: string }>(t, b, "select auth.uid() as uid"),
+        t.query<{ current_user: string }>("select current_user"),
+        asUser<{ uid: string | null }>(t, null, "select auth.uid() as uid"),
+      ]);
+      expect(ra[0].uid).toBe(a);
+      expect(rb[0].uid).toBe(b);
+      expect(rc[0].current_user).toBe("postgres");
+      expect(rd[0].uid).toBeNull();
+    }
+  });
 });
