@@ -4,6 +4,7 @@ import DailyCard from "./DailyCard";
 import RescueCard from "./RescueCard";
 import GameTiles from "./GameTiles";
 import LobbyRanking from "./LobbyRanking";
+import RankingBoundary from "./RankingBoundary";
 
 // Layout checks do not re-run on client navigation, so each page guards itself.
 // getMyStatus is request-cached, so this adds no extra RPC.
@@ -38,7 +39,9 @@ async function Lobby() {
               <p className="text-sm text-muted">랭킹을 불러오는 중이에요.</p>
             }
           >
-            <LobbyRanking />
+            <RankingBoundary>
+              <LobbyRanking />
+            </RankingBoundary>
           </Suspense>
         </aside>
       </div>

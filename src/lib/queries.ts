@@ -73,7 +73,7 @@ export async function getChipHistory(limit = 50): Promise<ChipHistoryRow[]> {
       ledger.flatMap((l) => (l.round_id === null ? [] : [l.round_id])),
     ),
   ];
-  const gameByRound = new Map<number, GameInfo["slug"]>();
+  const gameByRound = new Map<string, GameInfo["slug"]>();
   if (roundIds.length > 0) {
     const { data: rounds, error: roundsError } = await supabase
       .from("game_rounds")

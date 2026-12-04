@@ -8,7 +8,7 @@ export default function GameStats({ stats }: { stats: GameStat[] }) {
       {stats.map((s) => (
         <li
           key={s.game}
-          className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2 text-sm text-fg sm:flex-nowrap"
+          className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2 text-sm text-fg"
         >
           <span className="w-16 shrink-0 font-semibold">
             {gameBySlug(s.game).titleKo}

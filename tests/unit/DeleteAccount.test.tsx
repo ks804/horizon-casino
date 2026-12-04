@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { Activity } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DeleteAccount from "@/app/(play)/me/DeleteAccount";
+import { deleteAccount } from "@/app/(play)/me/actions";
 
 vi.mock("@/app/(play)/me/actions", () => ({
   deleteAccount: vi.fn(async () => ({})),
@@ -48,6 +50,36 @@ describe("DeleteAccount", () => {
     await user.click(screen.getByRole("button", { name: "회원 탈퇴" }));
     await user.type(screen.getByRole("textbox"), "No");
     await user.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "회원 탈퇴" }));
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
+  });
+
+  it("cancel then reopen shows no earlier server error", async () => {
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ error: "탈퇴하지 못했어요." });
+    const user = userEvent.setup();
+    render(<DeleteAccount nickname="Nova" />);
+    await user.click(screen.getByRole("button", { name: "회원 탈퇴" }));
+    await user.type(screen.getByRole("textbox"), "Nova");
+    await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "취소" }));
+    await user.click(screen.getByRole("button", { name: "회원 탈퇴" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("closes and clears when the page is hidden", async () => {
+    const user = userEvent.setup();
+    const view = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <DeleteAccount nickname="Nova" />
+      </Activity>
+    );
+    const { rerender } = render(view("visible"));
+    await user.click(screen.getByRole("button", { name: "회원 탈퇴" }));
+    await user.type(screen.getByRole("textbox"), "Nov");
+    rerender(view("hidden"));
+    rerender(view("visible"));
     expect(screen.queryByRole("textbox")).toBeNull();
     await user.click(screen.getByRole("button", { name: "회원 탈퇴" }));
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");

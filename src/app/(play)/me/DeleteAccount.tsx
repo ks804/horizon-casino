@@ -1,15 +1,17 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useLayoutEffect, useState } from "react";
 import { deleteAccount, type DeleteState } from "./actions";
 
+// With cacheComponents the page stays mounted (hidden) after navigation, so
+// the opened panel is a temporary view that must close when hidden. The panel
+// owns the typed text and the action result, so unmounting it clears both.
 export default function DeleteAccount({ nickname }: { nickname: string }) {
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState("");
-  const [state, action, pending] = useActionState<DeleteState, FormData>(
-    deleteAccount,
-    {},
-  );
+
+  useLayoutEffect(() => {
+    return () => setOpen(false);
+  }, []);
 
   if (!open) {
     return (
@@ -22,6 +24,22 @@ export default function DeleteAccount({ nickname }: { nickname: string }) {
       </button>
     );
   }
+
+  return <DeletePanel nickname={nickname} onCancel={() => setOpen(false)} />;
+}
+
+function DeletePanel({
+  nickname,
+  onCancel,
+}: {
+  nickname: string;
+  onCancel: () => void;
+}) {
+  const [confirm, setConfirm] = useState("");
+  const [state, action, pending] = useActionState<DeleteState, FormData>(
+    deleteAccount,
+    {},
+  );
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -51,10 +69,7 @@ export default function DeleteAccount({ nickname }: { nickname: string }) {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setOpen(false);
-            setConfirm("");
-          }}
+          onClick={onCancel}
           className="rounded-lg border border-line px-4 py-2 text-sm text-muted"
         >
           취소

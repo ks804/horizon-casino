@@ -26,8 +26,8 @@ export default function RankingTable({
           <span className="w-10 shrink-0 tabular-nums">{r.rank}위</span>
           <span className="min-w-0 flex-1 truncate">
             {r.nickname ?? DELETED_NAME}
-            {r.me ? " (나)" : null}
           </span>
+          {r.me ? <span className="shrink-0">(나)</span> : null}
           <span className="shrink-0 tabular-nums">◆ {formatSigned(r.net)}</span>
         </li>
       ))}
