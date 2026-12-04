@@ -169,6 +169,7 @@ describe("catalog invariants (guard every migration)", () => {
       "claim_daily",
       "claim_rescue",
       "complete_onboarding",
+      "delete_my_account",
       "get_my_game_stats",
       "get_my_status",
       "get_weekly_ranking",

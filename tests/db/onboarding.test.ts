@@ -105,7 +105,7 @@ describe("complete_onboarding", () => {
 
   it("rejoin with deleted identity gets no bonus", async () => {
     const u = await createUser(t, { provider: "google", providerId: "rejoin-123" });
-    await t.query("insert into public.deleted_identities (identity_hash) values (public._identity_hash($1))", [u]);
+    await t.query("insert into public.deleted_identities (identity_hash) values ((select h from public._identity_hashes($1) h limit 1))", [u]);
     const [row] = await onboard(u, "재가입");
     expect(Number(row.r)).toBe(0);
     const [p] = await t.query<{ balance: string; onboarded_at: string | null }>(
@@ -121,7 +121,7 @@ describe("complete_onboarding", () => {
   it("identity hash is sha256 of provider:provider_id", async () => {
     const u = await createUser(t, { provider: "kakao", providerId: "k-1" });
     const [r] = await t.query<{ h: string; e: string }>(
-      "select public._identity_hash($1) as h, encode(extensions.digest('kakao:k-1', 'sha256'), 'hex') as e",
+      "select (select h from public._identity_hashes($1) h limit 1) as h, encode(extensions.digest('kakao:k-1', 'sha256'), 'hex') as e",
       [u],
     );
     expect(r.h).toBe(r.e);
