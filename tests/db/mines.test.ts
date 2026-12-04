@@ -348,6 +348,28 @@ describe("mines rounds", () => {
     await expect(current(null)).rejects.toThrow(/permission denied/);
   });
 
+  it("no rescue chips while a mines round is open", async () => {
+    const u = await player(150);
+    const s = await start(u);
+    expect(await balanceOf(u)).toBe(50); // under min_bet, but 100 chips are still in play
+    const ledgerRows = async () =>
+      Number((await t.query<{ n: string }>("select count(*) as n from ledger where user_id = $1", [u]))[0].n);
+    const rowsBefore = await ledgerRows();
+    await expect(asUser(t, u, "select public.claim_rescue()")).rejects.toMatchObject({
+      message: "mines_in_progress",
+    });
+    expect(await balanceOf(u)).toBe(50);
+    expect(await ledgerRows()).toBe(rowsBefore);
+    const [p] = await t.query<{ last_rescue_at: unknown }>("select last_rescue_at from profiles where id = $1", [u]);
+    expect(p.last_rescue_at).toBeNull();
+
+    const { mines } = await boardOf(s.round_id);
+    await reveal(u, s.round_id, mines[0]);
+    expect(await balanceOf(u)).toBe(50);
+    const [r] = await asUser<{ r: Record<string, number> }>(t, u, "select public.claim_rescue() as r");
+    expect(r.r).toEqual({ amount: 500, balance: 550 });
+  });
+
   it("ledger stays consistent", async () => {
     const u = await player();
     let s = await start(u, 500);

@@ -189,6 +189,53 @@ begin
 end;
 $$;
 
+-- Same as 0300, plus: no rescue while a mines round is open (that bet is still in play).
+-- The profile is locked first; the round is only read.
+create or replace function public.claim_rescue() returns jsonb
+  language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%rowtype;
+  v_settings public.app_settings%rowtype;
+  v_next timestamptz;
+  v_balance bigint;
+begin
+  if v_uid is null then
+    raise exception using message = 'not_authenticated';
+  end if;
+  select * into v_profile from public.profiles where id = v_uid for update;
+  if not found or v_profile.onboarded_at is null then
+    raise exception using message = 'not_onboarded';
+  end if;
+  if v_profile.is_banned then
+    raise exception using message = 'banned';
+  end if;
+  if exists (select 1 from public.game_rounds
+              where user_id = v_uid and game = 'mines' and status = 'active') then
+    raise exception using message = 'mines_in_progress';
+  end if;
+
+  select * into v_settings from public.app_settings where id = 1;
+  if v_profile.balance >= v_settings.min_bet then
+    raise exception using message = 'rescue_not_needed';
+  end if;
+  if v_profile.last_rescue_at is not null then
+    v_next := v_profile.last_rescue_at + v_settings.rescue_cooldown;
+    if now() < v_next then
+      raise exception using message = 'rescue_cooldown',
+        detail = to_char(v_next at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
+    end if;
+  end if;
+
+  v_balance := v_profile.balance + v_settings.rescue_amount;
+  update public.profiles set balance = v_balance, last_rescue_at = now() where id = v_uid;
+  insert into public.ledger (user_id, kind, amount, balance_after)
+    values (v_uid, 'rescue', v_settings.rescue_amount, v_balance);
+  return jsonb_build_object('amount', v_settings.rescue_amount, 'balance', v_balance);
+end;
+$$;
+
 revoke all on function public._mines_payout(bigint, int) from public, anon, authenticated;
 revoke all on function public._mines_multiplier(int) from public, anon, authenticated;
 revoke all on function public._mines_state(uuid) from public, anon, authenticated;
@@ -200,3 +247,6 @@ grant execute on function public.mines_start(bigint) to authenticated;
 grant execute on function public.mines_reveal(uuid, int) to authenticated;
 grant execute on function public.mines_cashout(uuid) to authenticated;
 grant execute on function public.mines_current() to authenticated;
+-- create or replace keeps claim_rescue's existing grants; restated here for the record.
+revoke all on function public.claim_rescue() from public, anon;
+grant execute on function public.claim_rescue() to authenticated;
