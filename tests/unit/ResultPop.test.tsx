@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import ResultPop from "@/components/game/ResultPop";
 
 afterEach(() => {
@@ -11,9 +11,9 @@ afterEach(() => {
 describe("ResultPop", () => {
   it("shows signed payout", () => {
     const { container, rerender } = render(<ResultPop payout={1500} />);
-    expect(screen.getByRole("status").textContent).toBe("+1,500");
+    expect(container.textContent).toBe("+1,500");
     rerender(<ResultPop key="b" payout={0} />);
-    expect(screen.getByRole("status").textContent).toBe("다음 기회에");
+    expect(container.textContent).toBe("다음 기회에");
     rerender(<ResultPop key="c" payout={null} />);
     expect(container.textContent).toBe("");
   });

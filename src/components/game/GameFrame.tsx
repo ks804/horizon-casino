@@ -26,7 +26,10 @@ export default function GameFrame({ game, board, recent, betBar, pop }: Props) {
         <div className="relative min-w-0 flex-1">
           {board}
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            {pop}
+            {/* Persistent live region: stays mounted so announcements are reliable. */}
+            <div role="status" aria-live="polite">
+              {pop}
+            </div>
           </div>
         </div>
         <aside className="md:w-48 md:shrink-0">{recent}</aside>

@@ -22,7 +22,7 @@ export default function BetBar({
   disabled,
 }: Props) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-8">
       <div className="flex items-center gap-2">
         {CHIP_VALUES.map((v) => (
           <button
@@ -40,7 +40,9 @@ export default function BetBar({
           </button>
         ))}
       </div>
-      <p className="hidden font-mono text-sm text-muted md:block">{betLabel}</p>
+      <p className="order-last w-full text-center font-mono text-xs text-muted md:order-none md:w-auto md:text-sm">
+        {betLabel}
+      </p>
       <button
         type="button"
         disabled={disabled || busy}

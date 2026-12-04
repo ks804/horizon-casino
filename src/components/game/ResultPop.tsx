@@ -21,10 +21,7 @@ export default function ResultPop({ payout }: { payout: number | null }) {
   if (payout === null || dismissed === payout) return null;
 
   return (
-    <div
-      role="status"
-      className="result-pop pointer-events-none text-center"
-    >
+    <div className="result-pop pointer-events-none text-center">
       {payout > 0 ? (
         <span className="font-serif-en text-6xl font-bold text-accent md:text-7xl">
           {formatSigned(payout)}
