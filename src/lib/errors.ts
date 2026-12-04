@@ -13,6 +13,8 @@ const MESSAGES: Record<string, string> = {
   nickname_chars: "닉네임은 한글, 영문, 숫자, _만 쓸 수 있어요.",
   nickname_banned: "쓸 수 없는 단어가 들어 있어요.",
   nickname_taken: "이미 쓰고 있는 닉네임이에요.",
+  nickname_unchanged: "지금 쓰는 닉네임과 같아요.",
+  nickname_cooldown: "닉네임은 7일에 한 번 바꿀 수 있어요.",
   consent_required: "만 19세 이상 확인과 약관 동의가 필요해요.",
   already_onboarded: "이미 가입을 마쳤어요.",
   already_claimed: "오늘 출석 칩은 이미 받았어요.",

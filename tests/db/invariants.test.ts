@@ -121,6 +121,20 @@ describe("catalog invariants (guard every migration)", () => {
     }
   }, 20_000);
 
+  it("every public view runs as the invoker", async () => {
+    const q = `select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'v'
+         and not coalesce('security_invoker=true' = any (c.reloptions), false)`;
+    expect((await t.query<{ relname: string }>(q)).map((r) => r.relname)).toEqual([]);
+    const f = await createTestDb();
+    try {
+      await f.query("create view public.fixture_definer as select 1 as x");
+      expect((await f.query<{ relname: string }>(q)).map((r) => r.relname)).toEqual(["fixture_definer"]);
+    } finally {
+      await f.close();
+    }
+  }, 20_000);
+
   it("clients hold no privileges on public sequences (M6)", async () => {
     const rows = await t.query<{ seq: string; role: string; priv: string }>(
       `select c.relname as seq, r.rolname as role, p.priv
@@ -151,10 +165,14 @@ describe("catalog invariants (guard every migration)", () => {
        order by p.proname`,
     );
     expect(rows.map((r) => r.proname)).toEqual([
+      "change_nickname",
       "claim_daily",
       "claim_rescue",
       "complete_onboarding",
+      "delete_my_account",
+      "get_my_game_stats",
       "get_my_status",
+      "get_weekly_ranking",
       "mines_cashout",
       "mines_current",
       "mines_reveal",

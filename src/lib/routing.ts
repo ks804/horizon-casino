@@ -1,4 +1,4 @@
-const PROTECTED = ["/lobby", "/games", "/me"];
+const PROTECTED = ["/lobby", "/games", "/me", "/ranking"];
 
 function matches(path: string, base: string): boolean {
   return path === base || path.startsWith(`${base}/`);

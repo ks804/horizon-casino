@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatChips, formatMultiplier, formatSigned } from "@/lib/format";
+import {
+  formatChips,
+  formatMultiplier,
+  formatSigned,
+  formatKstDateTime,
+  formatWeekRange,
+} from "@/lib/format";
 
 describe("formatChips", () => {
   it("adds thousands separators", () => {
@@ -24,4 +30,18 @@ describe("formatMultiplier", () => {
     expect(formatMultiplier(1.2857)).toBe("1.29×");
     expect(formatMultiplier(2277)).toBe("2,277×");
   });
+});
+
+describe("formatWeekRange", () => {
+  it("spans Monday to Sunday", () =>
+    expect(formatWeekRange("2026-11-30")).toBe("11월 30일 ~ 12월 6일"));
+  it("crosses the year end", () =>
+    expect(formatWeekRange("2026-12-28")).toBe("12월 28일 ~ 1월 3일"));
+});
+
+describe("formatKstDateTime", () => {
+  it("renders Korea time with a 24-hour clock", () =>
+    expect(formatKstDateTime("2026-12-04T07:05:00Z")).toBe("12월 4일 16:05"));
+  it("renders midnight as 00:00", () =>
+    expect(formatKstDateTime("2026-12-06T15:00:00Z")).toBe("12월 7일 00:00"));
 });
