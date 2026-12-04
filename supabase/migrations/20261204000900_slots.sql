@@ -7,8 +7,8 @@ create function public._slots_strip() returns text[]
 as $$
   select array[
     'star', 'planet', 'star', 'moon', 'star', 'comet', 'planet',
-    'star', 'moon', 'star', 'galaxy', 'planet', 'star', 'moon',
-    'planet', 'comet', 'star', 'blackhole', 'moon', 'planet', 'comet'
+    'star', 'moon', 'galaxy', 'star', 'planet', 'comet', 'star',
+    'moon', 'planet', 'blackhole', 'star', 'comet', 'moon', 'planet'
   ]::text[];
 $$;
 

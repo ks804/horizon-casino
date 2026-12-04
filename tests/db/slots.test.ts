@@ -27,6 +27,12 @@ const payoutOf = async (bet: number, reels: string[]) =>
   );
 
 describe("slots paytable", () => {
+  it("strip has the planned order", () => {
+    expect([...SLOT_STRIP]).toEqual([
+      "star", "planet", "star", "moon", "star", "comet", "planet", "star", "moon", "galaxy", "star", "planet", "comet", "star", "moon", "planet", "blackhole", "star", "comet", "moon", "planet",
+    ]);
+  });
+
   it("strip matches the client", async () => {
     const [r] = await t.query<{ s: string[] }>("select public._slots_strip() as s");
     expect(r.s).toEqual([...SLOT_STRIP]);

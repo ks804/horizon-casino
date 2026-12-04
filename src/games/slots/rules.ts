@@ -13,8 +13,8 @@ export const SLOT_NAMES: Record<SlotSymbol, string> = {
 // The 21 cells every reel stops on. Counts: star 7, planet 5, moon 4, comet 3, galaxy 1, blackhole 1.
 export const SLOT_STRIP: readonly SlotSymbol[] = [
   "star", "planet", "star", "moon", "star", "comet", "planet",
-  "star", "moon", "star", "galaxy", "planet", "star", "moon",
-  "planet", "comet", "star", "blackhole", "moon", "planet", "comet",
+  "star", "moon", "galaxy", "star", "planet", "comet", "star",
+  "moon", "planet", "blackhole", "star", "comet", "moon", "planet",
 ];
 
 // Payout multiplier when all three reels show the same symbol.
