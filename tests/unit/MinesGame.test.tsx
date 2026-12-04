@@ -101,6 +101,19 @@ describe("MinesGame", () => {
     ).toBe("status");
   });
 
+  it("the bet label may wrap but never splits ◆ from its amount", () => {
+    setup({ ...active, bet: 5000, revealed: [7], cashout: 5600, next_multiplier: 2277 });
+    // A no-break space: a line may end after "베팅" or "·", never after "◆".
+    expect(screen.getByText(/^베팅 ◆/).textContent).toBe(
+      "베팅 ◆ 5,000 · 다음 2,277×",
+    );
+  });
+
+  it("before a round the bet label keeps ◆ with the chip too", () => {
+    setup();
+    expect(screen.getByText(/^베팅 ◆/).textContent).toBe("베팅 ◆ 100");
+  });
+
   it("the pressed cell stays focusable while the reveal is in flight", async () => {
     let resolve!: (v: unknown) => void;
     rpc.mockReturnValue(new Promise((r) => (resolve = r)));
