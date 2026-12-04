@@ -13,6 +13,10 @@ const BALL_R = 5;
 // The ball comes to rest just above its slot, so the multiplier stays readable.
 const REST_Y = SLOT_Y - BALL_R - 1;
 
+// Slots are counted from 1 at the left, as the mines board counts cells.
+const slotName = (slot: number) =>
+  `${slot + 1}번 칸 · ${formatMultiplier(PLINKO_MULTIPLIERS[slot])}`;
+
 const xOf = (row: number, col: number) => (col - row / 2) * COL_W;
 const yOf = (row: number) => row * ROW_H;
 const ballAt = (row: number, col: number) =>
@@ -104,47 +108,54 @@ export default function PlinkoBoard({ path, dropKey, onLanded }: Props) {
   }
 
   return (
-    <svg
-      viewBox="-110 -24 220 232"
-      role="img"
-      aria-label="플링코 판"
-      className="mx-auto w-full max-w-sm"
-    >
-      {pins}
-      {PLINKO_MULTIPLIERS.map((m, slot) => {
-        const hit = slot === landedSlot;
-        return (
-          <g key={slot}>
-            <rect
-              x={xOf(PLINKO_ROWS, slot) - COL_W / 2 + 1}
-              y={SLOT_Y}
-              width={COL_W - 2}
-              height={22}
-              rx={4}
-              className={hit ? "fill-accent" : "fill-line"}
-            />
-            <text
-              x={xOf(PLINKO_ROWS, slot)}
-              y={SLOT_Y + 11}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={7}
-              className={`font-mono ${hit ? "fill-bg" : "fill-fg"}`}
-            >
-              {formatMultiplier(m)}
-            </text>
-          </g>
-        );
-      })}
-      {/* Starts above the first pin; the drop animation moves it by transform. */}
-      <circle
-        ref={ballRef}
-        cx={0}
-        cy={0}
-        r={BALL_R}
-        className="fill-accent"
-        style={{ transform: `translate(0px, ${TOP}px)` }}
-      />
-    </svg>
+    <>
+      {/* A group, not an image, so each slot below keeps its own name. */}
+      <svg
+        viewBox="-110 -24 220 232"
+        role="group"
+        aria-label="플링코 판"
+        className="mx-auto w-full max-w-sm"
+      >
+        <g aria-hidden="true">{pins}</g>
+        {PLINKO_MULTIPLIERS.map((m, slot) => {
+          const hit = slot === landedSlot;
+          return (
+            <g key={slot} role="img" aria-label={slotName(slot)}>
+              <rect
+                x={xOf(PLINKO_ROWS, slot) - COL_W / 2 + 1}
+                y={SLOT_Y}
+                width={COL_W - 2}
+                height={22}
+                rx={4}
+                className={hit ? "fill-accent" : "fill-line"}
+              />
+              <text
+                x={xOf(PLINKO_ROWS, slot)}
+                y={SLOT_Y + 11}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={7}
+                className={`font-mono ${hit ? "fill-bg" : "fill-fg"}`}
+              >
+                {formatMultiplier(m)}
+              </text>
+            </g>
+          );
+        })}
+        {/* Starts above the first pin; the drop animation moves it by transform. */}
+        <circle
+          ref={ballRef}
+          cx={0}
+          cy={0}
+          r={BALL_R}
+          aria-hidden="true"
+          className="fill-accent"
+          style={{ transform: `translate(0px, ${TOP}px)` }}
+        />
+      </svg>
+      <p role="status" className="sr-only">
+        {landedSlot === null ? "" : slotName(landedSlot)}
+      </p>
+    </>
   );
 }

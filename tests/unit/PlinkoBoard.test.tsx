@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { Activity } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { DROP_MS } from "@/games/plinko/board";
 import PlinkoBoard from "@/games/plinko/PlinkoBoard";
 
@@ -37,6 +37,54 @@ describe("PlinkoBoard", () => {
       vi.advanceTimersByTime(DROP_MS * 2);
     });
     expect(onLanded).toHaveBeenCalledTimes(1);
+  });
+
+  it("names each slot by its place from the left and its multiplier", () => {
+    render(<PlinkoBoard path={null} dropKey={0} onLanded={() => {}} />);
+    const board = screen.getByRole("group", { name: "플링코 판" });
+    expect(
+      within(board)
+        .getAllByRole("img")
+        .map((slot) => slot.getAttribute("aria-label")),
+    ).toEqual([
+      "1번 칸 · 9×",
+      "2번 칸 · 2×",
+      "3번 칸 · 1.2×",
+      "4번 칸 · 0.9×",
+      "5번 칸 · 0.5×",
+      "6번 칸 · 0.9×",
+      "7번 칸 · 1.2×",
+      "8번 칸 · 2×",
+      "9번 칸 · 9×",
+    ]);
+  });
+
+  it("announces where the ball landed once it lands, and clears for the next drop", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <PlinkoBoard path={null} dropKey={0} onLanded={() => {}} />,
+    );
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    rerender(<PlinkoBoard path={path} dropKey={1} onLanded={() => {}} />);
+    act(() => {
+      vi.advanceTimersByTime(DROP_MS / 2);
+    });
+    expect(status.textContent).toBe("");
+    act(() => {
+      vi.advanceTimersByTime(DROP_MS / 2);
+    });
+    expect(status.textContent).toBe("6번 칸 · 0.9×");
+
+    rerender(
+      <PlinkoBoard path={[0, 0, 0, 0, 0, 0, 0, 0]} dropKey={2} onLanded={() => {}} />,
+    );
+    expect(status.textContent).toBe("");
+    act(() => {
+      vi.advanceTimersByTime(DROP_MS);
+    });
+    expect(status.textContent).toBe("1번 칸 · 9×");
   });
 
   it("the landed ball rests above its slot, so the multiplier stays readable", () => {
