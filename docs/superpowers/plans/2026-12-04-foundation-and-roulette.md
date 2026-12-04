@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 구글·카카오로 로그인하고 온보딩을 마친 사람이 출석·구제 칩을 받고, 서버가 판정하는 룰렛을 실제 칩으로 플레이할 수 있는 사이트를 만든다.
+> **변경 (2026-12-04):** 카카오 로그인은 빼고 구글 로그인만 쓴다. 카카오 운영정책이 카지노 주제 서비스를 막기 때문이다(설계 문서 5.7). Task 6의 카카오 버튼은 이 변경으로 없어졌다.
+
+**Goal:** 구글로 로그인하고 온보딩을 마친 사람이 출석·구제 칩을 받고, 서버가 판정하는 룰렛을 실제 칩으로 플레이할 수 있는 사이트를 만든다.
 
 **Architecture:** Next.js(App Router) 화면과 Supabase로 구성한다. 칩을 바꾸는 모든 일은 Postgres의 `SECURITY DEFINER` 함수 안에서 한 트랜잭션으로 처리하고, 브라우저는 테이블에 쓸 권한이 없다. DB 함수는 PGlite(브라우저·Node용 Postgres)로 로컬에서 테스트한다. 이 컴퓨터에 Docker가 없어 `supabase start`를 쓸 수 없기 때문이다.
 
@@ -523,9 +525,8 @@
 - [ ] **Step 2: 마이그레이션 적용.** `npx supabase login`(사용자가 직접) → `npx supabase link --project-ref <ref>` → `npx supabase db push`. 기대 결과: 마이그레이션 4개가 적용된다.
 - [ ] **Step 3: 보안 점검.** Supabase 보안 advisor를 실행한다. 기대 결과: RLS 누락, security definer 경고 중 이 계획이 의도하지 않은 항목이 없어야 한다.
 - [ ] **Step 4: OAuth 설정 (사용자가 콘솔에서 직접).**
-  - Google Cloud Console에서 OAuth 클라이언트를, Kakao Developers에서 앱을 만든다. 리디렉션 URI는 `https://<ref>.supabase.co/auth/v1/callback`이다.
-  - Supabase Auth → Providers에 각 Client ID와 Secret을 입력한다.
-  - 카카오는 개발 단계에서 이메일 동의 항목이 없어도 가입되도록 "이메일 없는 사용자 허용" 설정을 켠다. 해당 설정이 없으면 비즈 앱 전환이 필요하다고 보고한다.
+  - Google Cloud Console에서 OAuth 클라이언트를 만든다. 리디렉션 URI는 `https://<ref>.supabase.co/auth/v1/callback`이다.
+  - Supabase Auth → Providers에 Client ID와 Secret을 입력한다.
   - Site URL은 `http://localhost:3000`, Redirect URLs에는 `http://localhost:3000/auth/callback`을 넣는다.
 - [ ] **Step 5: 환경 변수.** `.env.local`에 프로젝트 URL과 publishable 키를 넣는다. `git status`에 `.env.local`이 보이지 않는지 확인한다.
 - [ ] **Step 6: 실제 흐름 확인** (`npm run dev`, 휴대폰 너비 375px와 PC 둘 다)
@@ -534,6 +535,5 @@
   - 룰렛에서 빨강 500 → 휠이 돌고 결과 표시, 잔액 갱신
   - SQL로 `select sum(amount) from ledger where user_id = …`가 잔액과 같은지 확인
   - 로그아웃 → `/lobby` 접근 시 `/login`으로 이동
-  - 카카오 로그인으로 같은 흐름을 한 번 더 확인
 - [ ] **Step 7: 설정 문서.** 위 단계를 비밀값 없이 `docs/setup.md`에 기록한다.
 - [ ] **Step 8: 커밋과 푸시.** `git commit -m "docs: setup guide for Supabase dev project and OAuth"`. GitHub 저장소가 있으면 `git push`.

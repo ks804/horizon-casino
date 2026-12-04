@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import BetBar, { CHIP_VALUES } from "@/components/game/BetBar";
+
+afterEach(cleanup);
+
+const base = {
+  selected: 100,
+  onSelect: () => {},
+  betLabel: "베팅 100",
+  actionLabel: "돌리기",
+  onAction: () => {},
+  busy: false,
+  disabled: false,
+};
+
+describe("BetBar", () => {
+  it("renders four chips and reports selection", async () => {
+    const onSelect = vi.fn();
+    render(<BetBar {...base} selected={500} onSelect={onSelect} />);
+    expect(CHIP_VALUES).toEqual([100, 500, 1000, 5000]);
+    const chips = screen
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-pressed") !== null);
+    expect(chips).toHaveLength(4);
+    await userEvent.click(screen.getByRole("button", { name: "500" }));
+    expect(onSelect).toHaveBeenCalledWith(500);
+    expect(
+      chips.map((c) => c.getAttribute("aria-pressed")),
+    ).toEqual(["false", "true", "false", "false"]);
+  });
+
+  it("action is blocked when disabled or busy", async () => {
+    const onAction = vi.fn();
+    const { rerender } = render(
+      <BetBar {...base} onAction={onAction} disabled />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "돌리기" }));
+    expect(onAction).not.toHaveBeenCalled();
+    rerender(<BetBar {...base} onAction={onAction} busy />);
+    const btn = screen.getByRole("button", { name: "돌리기" });
+    expect(btn.getAttribute("aria-busy")).toBe("true");
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(btn);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+});
