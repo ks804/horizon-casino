@@ -1,13 +1,13 @@
-import { redirect } from "next/navigation";
-import { getMyStatus } from "@/lib/guard";
+import { enforceAccess } from "@/lib/guard";
 import DailyCard from "./DailyCard";
 import RescueCard from "./RescueCard";
 import GameTiles from "./GameTiles";
 
-// The (play) layout already enforces access; this reads the same deduplicated status.
+// Layout checks do not re-run on client navigation, so each page guards itself.
+// getMyStatus is request-cached, so this adds no extra RPC.
 export default async function LobbyPage() {
-  const status = await getMyStatus();
-  if (!status) redirect("/login"); // unreachable behind the layout guard
+  const status = await enforceAccess("/lobby");
+  if (!status) return null; // enforceAccess redirects signed-out users
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-10">
@@ -29,9 +29,7 @@ export default async function LobbyPage() {
           aria-label="주간 랭킹"
           className="flex min-h-40 flex-col gap-3 rounded-xl border border-line p-5"
         >
-          <h2 className="font-mono text-xs tracking-[0.2em] text-accent">
-            WEEKLY RANKING
-          </h2>
+          <h2 className="text-sm font-semibold text-accent">주간 랭킹</h2>
           <p className="text-sm text-muted">주간 랭킹은 곧 열려요</p>
         </aside>
       </div>

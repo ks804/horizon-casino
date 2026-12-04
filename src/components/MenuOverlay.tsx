@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions";
 
+// Native modal <dialog>: the browser makes the page inert, traps focus,
+// handles Esc and restores focus to the MENU button on close.
 export default function MenuOverlay({
   open,
   onClose,
@@ -11,40 +13,36 @@ export default function MenuOverlay({
   open: boolean;
   onClose: () => void;
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
     if (!open) return;
-    const trigger = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
-      trigger?.focus();
+      document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [open]);
 
   return (
-    <div
+    <dialog
+      ref={ref}
       id="menu-overlay"
-      role="dialog"
-      aria-modal="true"
       aria-label="메뉴"
-      className="fixed inset-0 z-40 flex flex-col bg-bg px-6 py-4"
+      onClose={onClose}
+      className="m-0 h-full max-h-none w-full max-w-none flex-col bg-bg px-6 py-4 text-fg open:flex"
     >
       <div className="flex justify-end">
         <button
-          ref={closeRef}
           type="button"
           onClick={onClose}
-          className="font-mono text-sm tracking-[0.2em] text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+          className="text-sm text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
         >
-          CLOSE
+          닫기
         </button>
       </div>
       <nav className="flex flex-1 flex-col items-center justify-center gap-8">
@@ -64,6 +62,6 @@ export default function MenuOverlay({
           </button>
         </form>
       </nav>
-    </div>
+    </dialog>
   );
 }
