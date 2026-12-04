@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BalanceProvider, useBalance } from "@/components/BalanceProvider";
 import { gameBySlug } from "@/games/catalog";
@@ -95,6 +95,31 @@ describe("MinesGame", () => {
     expect(await screen.findByRole("button", { name: "2행 3열 안전" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "멈추기 ◆ 112" })).toBeTruthy();
     expect(screen.getByText(/다음 1\.29×/)).toBeTruthy();
+    // Announced politely; GameFrame's result region is a status too.
+    expect(
+      screen.getByText("2행 3열 안전 · 멈추면 ◆ 112").getAttribute("role"),
+    ).toBe("status");
+  });
+
+  it("the pressed cell stays focusable while the reveal is in flight", async () => {
+    let resolve!: (v: unknown) => void;
+    rpc.mockReturnValue(new Promise((r) => (resolve = r)));
+    setup(active);
+    const pressed = screen.getByRole("button", { name: "2행 3열" }) as HTMLButtonElement;
+    await userEvent.click(pressed);
+    expect(document.activeElement).toBe(pressed);
+    expect(pressed.disabled).toBe(false);
+    expect(pressed.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => {
+      resolve({
+        data: { ...active, revealed: [7], multiplier: 1.12, cashout: 112 },
+        error: null,
+      });
+    });
+    const safe = screen.getByRole("button", { name: "2행 3열 안전" }) as HTMLButtonElement;
+    expect(safe).toBe(pressed);
+    expect(safe.disabled).toBe(false);
+    expect(document.activeElement).toBe(safe);
   });
 
   it("hitting a mine ends the round and shows every mine", async () => {
@@ -162,5 +187,19 @@ describe("MinesGame", () => {
     await userEvent.click(screen.getByRole("button", { name: "시작하기" }));
     expect(await screen.findByRole("button", { name: "1행 5열 안전" })).toBeTruthy();
     expect(rpc).toHaveBeenCalledWith("mines_current");
+  });
+
+  it("when the server has no round, says so and re-reads the balance", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "mines_reveal"
+        ? { data: null, error: { message: "round_not_active", code: "P0001" } }
+        : { data: null, error: null },
+    );
+    setup(active);
+    await userEvent.click(screen.getByRole("button", { name: "2행 3열" }));
+    expect(await screen.findByRole("button", { name: "시작하기" })).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("mines_current");
+    expect(screen.getByRole("alert").textContent).toBe("이미 끝난 판이에요.");
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

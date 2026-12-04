@@ -1,3 +1,4 @@
+import { formatChips } from "@/lib/format";
 import type { MinesState } from "./types";
 
 const SIZE = 5;
@@ -29,7 +30,7 @@ function Glyph({ kind }: { kind: Kind }) {
 }
 
 const SKIN: Record<Kind, string> = {
-  hidden: "border-line bg-bg hover:border-accent",
+  hidden: "border-line bg-bg",
   safe: "border-accent/60 bg-bg text-accent",
   mine: "border-line bg-bg text-muted",
   hit: "border-accent bg-accent text-bg",
@@ -42,44 +43,64 @@ const SUFFIX: Record<Kind, string> = {
   hit: " 터진 지뢰",
 };
 
+const cellName = (cell: number) =>
+  `${Math.floor(cell / SIZE) + 1}행 ${(cell % SIZE) + 1}열`;
+
 export default function MinesBoard({
   state,
   onReveal,
-  disabled,
+  busy,
 }: {
   state: MinesState | null;
   onReveal(cell: number): void;
-  disabled: boolean;
+  /** A request is in flight: cells keep focus but ignore presses. */
+  busy: boolean;
 }) {
   const revealed = new Set(state?.revealed ?? []);
   const mines = new Set(state?.mines ?? []);
   const live = state?.status === "active";
+  const last = state?.revealed.at(-1);
+  const announcement =
+    live && last !== undefined
+      ? `${cellName(last)} 안전 · 멈추면 ◆ ${formatChips(state.cashout)}`
+      : "";
 
   return (
-    <div className="mx-auto grid w-full max-w-sm grid-cols-5 gap-2">
-      {Array.from({ length: SIZE * SIZE }, (_, cell) => {
-        const kind: Kind =
-          state?.hit === cell
-            ? "hit"
-            : revealed.has(cell)
-              ? "safe"
-              : mines.has(cell)
-                ? "mine"
-                : "hidden";
-        const name = `${Math.floor(cell / SIZE) + 1}행 ${(cell % SIZE) + 1}열${SUFFIX[kind]}`;
-        return (
-          <button
-            key={cell}
-            type="button"
-            aria-label={name}
-            disabled={disabled || !live || kind !== "hidden"}
-            onClick={() => onReveal(cell)}
-            className={`flex aspect-square min-h-11 min-w-11 items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed ${SKIN[kind]}`}
-          >
-            <Glyph kind={kind} />
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div className="mx-auto grid w-full max-w-sm grid-cols-5 gap-2">
+        {Array.from({ length: SIZE * SIZE }, (_, cell) => {
+          const kind: Kind =
+            state?.hit === cell
+              ? "hit"
+              : revealed.has(cell)
+                ? "safe"
+                : mines.has(cell)
+                  ? "mine"
+                  : "hidden";
+          const pressable = live && kind === "hidden" && !busy;
+          return (
+            <button
+              key={cell}
+              type="button"
+              aria-label={`${cellName(cell)}${SUFFIX[kind]}`}
+              // With no live round nothing here can be pressed again. In a live
+              // round every cell stays focusable, so focus survives a press and
+              // its reveal; the ones that cannot be pressed now say so instead.
+              disabled={!live}
+              aria-disabled={live && !pressable ? "true" : undefined}
+              onClick={() => {
+                if (pressable) onReveal(cell);
+              }}
+              className={`flex aspect-square min-h-11 min-w-11 items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed aria-disabled:cursor-not-allowed ${SKIN[kind]}${pressable ? " hover:border-accent" : ""}`}
+            >
+              <Glyph kind={kind} />
+            </button>
+          );
+        })}
+      </div>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+    </>
   );
 }

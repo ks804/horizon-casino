@@ -82,7 +82,14 @@ export default function MinesGame({
     if (rpcError) return false;
     const current = data as MinesState | null;
     setState(current);
-    if (current) setBalance(current.balance);
+    if (current) {
+      setBalance(current.balance);
+    } else {
+      // No round on the server: ours ended elsewhere, so the balance we show
+      // may be stale too. A refresh brings the server's balance and version.
+      setError(messageFor("round_not_active"));
+      router.refresh();
+    }
     return true;
   }
 
@@ -127,7 +134,7 @@ export default function MinesGame({
         <div className="flex flex-col gap-6">
           <MinesBoard
             state={state}
-            disabled={busy}
+            busy={busy}
             onReveal={(cell) => {
               if (state) {
                 void call("mines_reveal", { p_round_id: state.round_id, p_cell: cell });

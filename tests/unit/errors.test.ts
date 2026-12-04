@@ -26,7 +26,7 @@ const table: [string, string][] = [
   ["rescue_not_needed", "칩이 최소 베팅 금액보다 적을 때만 받을 수 있어요."],
   ["rescue_cooldown", "구제 칩은 1시간에 한 번 받을 수 있어요."],
   ["invalid_bets", "베팅 내용이 올바르지 않아요."],
-  ["mines_in_progress", "진행 중인 판이 있어요. 이어서 해 주세요."],
+  ["mines_in_progress", "진행 중인 마인즈 판이 있어요. 마인즈에서 이어서 해 주세요."],
   ["mines_invalid_cell", "열 수 없는 칸이에요."],
   ["mines_already_revealed", "이미 연 칸이에요."],
   ["mines_nothing_revealed", "한 칸 이상 열어야 멈출 수 있어요."],

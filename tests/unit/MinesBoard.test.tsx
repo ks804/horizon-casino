@@ -22,19 +22,25 @@ const base: MinesState = {
   balance: 9900,
 };
 
+const cell = (name: string) =>
+  screen.getByRole("button", { name }) as HTMLButtonElement;
+
 describe("MinesBoard", () => {
   it("labels cells by row and column and only lets hidden cells be pressed", async () => {
     const onReveal = vi.fn();
     const active = { ...base, revealed: [7] };
     const view = render(
-      <MinesBoard state={active} onReveal={onReveal} disabled={false} />,
+      <MinesBoard state={active} onReveal={onReveal} busy={false} />,
     );
-    expect(
-      (screen.getByRole("button", { name: "2행 3열 안전" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    const first = screen.getByRole("button", { name: "1행 1열" });
-    expect((first as HTMLButtonElement).disabled).toBe(false);
+    // A revealed cell in a live round stays focusable but cannot be pressed.
+    const safe = cell("2행 3열 안전");
+    expect(safe.disabled).toBe(false);
+    expect(safe.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(safe);
+    expect(onReveal).not.toHaveBeenCalled();
+    const first = cell("1행 1열");
+    expect(first.disabled).toBe(false);
+    expect(first.getAttribute("aria-disabled")).toBeNull();
     await userEvent.click(first);
     expect(onReveal).toHaveBeenCalledWith(0);
 
@@ -49,7 +55,7 @@ describe("MinesBoard", () => {
       multiplier: 0,
     };
     view.rerender(
-      <MinesBoard state={settled} onReveal={onReveal} disabled={false} />,
+      <MinesBoard state={settled} onReveal={onReveal} busy={false} />,
     );
     expect(screen.getByRole("button", { name: "1행 4열 지뢰" })).toBeTruthy();
     expect(
@@ -59,5 +65,56 @@ describe("MinesBoard", () => {
     const all = screen.getAllByRole("button") as HTMLButtonElement[];
     expect(all).toHaveLength(25);
     expect(all.every((b) => b.disabled)).toBe(true);
+  });
+
+  it("while a request is in flight cells keep focus but ignore presses", async () => {
+    const onReveal = vi.fn();
+    render(<MinesBoard state={base} onReveal={onReveal} busy={true} />);
+    const pressed = cell("1행 1열");
+    pressed.focus();
+    expect(pressed.disabled).toBe(false);
+    expect(pressed.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(pressed);
+    expect(onReveal).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(pressed);
+  });
+
+  it("hover styling is only on cells that can be pressed", () => {
+    const view = render(
+      <MinesBoard state={{ ...base, revealed: [7] }} onReveal={() => {}} busy={false} />,
+    );
+    expect(cell("1행 1열").className).toContain("hover:");
+    expect(cell("2행 3열 안전").className).not.toContain("hover:");
+    view.rerender(
+      <MinesBoard state={{ ...base, revealed: [7] }} onReveal={() => {}} busy={true} />,
+    );
+    expect(cell("1행 1열").className).not.toContain("hover:");
+  });
+
+  it("announces each safe reveal with the cash-out on offer", () => {
+    const view = render(
+      <MinesBoard state={base} onReveal={() => {}} busy={false} />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("");
+    view.rerender(
+      <MinesBoard
+        state={{ ...base, revealed: [7], cashout: 128 }}
+        onReveal={() => {}}
+        busy={false}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe(
+      "2행 3열 안전 · 멈추면 ◆ 128",
+    );
+    view.rerender(
+      <MinesBoard
+        state={{ ...base, revealed: [7, 0], cashout: 1290 }}
+        onReveal={() => {}}
+        busy={false}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe(
+      "1행 1열 안전 · 멈추면 ◆ 1,290",
+    );
   });
 });
