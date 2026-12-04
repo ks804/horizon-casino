@@ -11,6 +11,8 @@ const CELL_REM = 4;
 // strip's worth of headroom, so 6 strips always cover it plus the row below.
 const REPEATS = 6;
 const CELLS = Array.from({ length: STRIP_LENGTH * REPEATS }, (_, i) => SLOT_STRIP[i % STRIP_LENGTH]);
+// Before the first spin the payline shows planet, moon, comet: no win.
+const START = [1, 3, 5];
 
 type Props = {
   stops: number[] | null;
@@ -23,7 +25,7 @@ const offsetFor = (cell: number) => `translateY(${-(cell + STRIP_LENGTH - 1) * C
 
 export default function SlotReels({ stops, spinKey, onDone }: Props) {
   const reelRefs = useRef<(HTMLDivElement | null)[]>([null, null, null]);
-  const positions = useRef([0, 0, 0]);
+  const positions = useRef([...START]);
   const appliedKey = useRef(spinKey);
   const doneKey = useRef(spinKey);
   const onDoneRef = useRef(onDone);
@@ -74,7 +76,12 @@ export default function SlotReels({ stops, spinKey, onDone }: Props) {
     }
     // Motion is cosmetic: the timer guarantees completion without transitions.
     const t = setTimeout(finish, REEL_STOP_MS[REEL_STOP_MS.length - 1]);
-    return () => clearTimeout(t);
+    // Hidden (navigation keeps the page under <Activity>) or unmounted mid-spin:
+    // stop now, so onDone fires once per spin and showing again never replays.
+    return () => {
+      clearTimeout(t);
+      finish();
+    };
   }, [stops, spinKey]);
 
   return (
@@ -94,7 +101,7 @@ export default function SlotReels({ stops, spinKey, onDone }: Props) {
               reelRefs.current[i] = el;
             }}
             className="flex flex-col"
-            style={{ transform: offsetFor(0) }}
+            style={{ transform: offsetFor(START[i]) }}
           >
             {CELLS.map((s, c) => (
               <div key={c} className="flex h-16 items-center justify-center p-2">

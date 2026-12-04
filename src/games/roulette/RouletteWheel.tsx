@@ -62,7 +62,12 @@ export default function RouletteWheel({ result, spinKey, onDone }: Props) {
       return;
     }
     const t = setTimeout(finish, SPIN_MS);
-    return () => clearTimeout(t);
+    // Hidden (navigation keeps the page under <Activity>) or unmounted mid-spin:
+    // stop now, so onDone fires once per spin and showing again never replays.
+    return () => {
+      clearTimeout(t);
+      finish();
+    };
   }, [result, spinKey]);
 
   return (

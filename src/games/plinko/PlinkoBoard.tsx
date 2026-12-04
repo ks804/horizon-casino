@@ -9,9 +9,14 @@ const COL_W = 22;
 const ROW_H = 24;
 const TOP = -14; // ball start, above the first pin
 const SLOT_Y = PLINKO_ROWS * ROW_H - 8;
+const BALL_R = 5;
+// The ball comes to rest just above its slot, so the multiplier stays readable.
+const REST_Y = SLOT_Y - BALL_R - 1;
 
 const xOf = (row: number, col: number) => (col - row / 2) * COL_W;
 const yOf = (row: number) => row * ROW_H;
+const ballAt = (row: number, col: number) =>
+  `translate(${xOf(row, col)}px, ${row === PLINKO_ROWS ? REST_Y : yOf(row)}px)`;
 
 type Props = {
   path: number[] | null;
@@ -38,7 +43,7 @@ export default function PlinkoBoard({ path, dropKey, onLanded }: Props) {
     if (!ball) return;
 
     const points = plinkoWaypoints(path);
-    const slot = points[points.length - 1].col;
+    const end = points[points.length - 1];
     const reduced =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,10 +51,13 @@ export default function PlinkoBoard({ path, dropKey, onLanded }: Props) {
     const finish = () => {
       if (doneKey.current === dropKey) return;
       doneKey.current = dropKey;
-      setLanded({ key: dropKey, slot });
+      setLanded({ key: dropKey, slot: end.col });
       onLandedRef.current();
     };
 
+    // The ball rests at the end; the drop animation, when there is one, plays
+    // over that, so cancelling it leaves the ball where it landed.
+    ball.style.transform = ballAt(end.row, end.col);
     // Motion is cosmetic: the timer below guarantees completion without it.
     const animation =
       !reduced && typeof ball.animate === "function"
@@ -57,26 +65,25 @@ export default function PlinkoBoard({ path, dropKey, onLanded }: Props) {
             [
               { transform: `translate(0px, ${TOP}px)`, offset: 0 },
               ...points.map((p) => ({
-                transform: `translate(${xOf(p.row, p.col)}px, ${yOf(p.row)}px)`,
+                transform: ballAt(p.row, p.col),
                 offset: (p.row + 1) / points.length,
               })),
             ],
             { duration: DROP_MS, easing: "linear", fill: "forwards" },
           )
         : null;
-    if (!animation) {
-      const end = points[points.length - 1];
-      ball.style.transform = `translate(${xOf(end.row, end.col)}px, ${yOf(end.row)}px)`;
-    }
 
     if (reduced) {
       finish();
       return;
     }
     const t = setTimeout(finish, DROP_MS);
+    // Hidden (navigation keeps the page under <Activity>) or unmounted mid-drop:
+    // land now, so onLanded fires once per drop and showing again never replays.
     return () => {
       clearTimeout(t);
       animation?.cancel();
+      finish();
     };
   }, [path, dropKey]);
 
@@ -134,7 +141,7 @@ export default function PlinkoBoard({ path, dropKey, onLanded }: Props) {
         ref={ballRef}
         cx={0}
         cy={0}
-        r={5}
+        r={BALL_R}
         className="fill-accent"
         style={{ transform: `translate(0px, ${TOP}px)` }}
       />

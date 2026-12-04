@@ -5,22 +5,26 @@ import { useBalance } from "@/components/BalanceProvider";
 
 /**
  * Holds a settled round until its animation ends, so the balance never leaks
- * early. The provider outlives the page: if the player leaves mid-animation the
- * round is already settled on the server, so the held balance is committed on
- * unmount, and a round that arrives after unmount is committed immediately.
+ * early. The provider outlives the page, and with cacheComponents a page is
+ * hidden (not unmounted) on navigation, then shown again or evicted. If the
+ * player leaves mid-animation the round is already settled on the server, so
+ * the held balance is committed on hide or unmount, and a round that arrives
+ * while hidden or after unmount is committed immediately: `hold` then returns
+ * false, meaning there is nothing left to animate.
  */
 export function useHeldRound<T extends { balance: number }>(): {
-  hold(round: T): void;
+  hold(round: T): boolean;
   release(): T | null;
 } {
   const { setBalance } = useBalance();
   const heldRef = useRef<T | null>(null);
-  const mountedRef = useRef(false);
+  // True while mounted and shown; effects are torn down on hide as on unmount.
+  const shownRef = useRef(false);
 
   useEffect(() => {
-    mountedRef.current = true;
+    shownRef.current = true;
     return () => {
-      mountedRef.current = false;
+      shownRef.current = false;
       const held = heldRef.current;
       if (held) {
         heldRef.current = null;
@@ -31,11 +35,12 @@ export function useHeldRound<T extends { balance: number }>(): {
 
   const hold = useCallback(
     (round: T) => {
-      if (!mountedRef.current) {
+      if (!shownRef.current) {
         setBalance(round.balance);
-        return;
+        return false;
       }
       heldRef.current = round;
+      return true;
     },
     [setBalance],
   );

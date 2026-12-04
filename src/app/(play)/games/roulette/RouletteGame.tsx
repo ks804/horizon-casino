@@ -101,7 +101,11 @@ export default function RouletteGame({
         return;
       }
       const round = data as Round;
-      hold(round);
+      // Hidden or gone by now: committed already, nothing left to animate.
+      if (!hold(round)) {
+        setBusy(false);
+        return;
+      }
       setResult(round.result);
       setSpinKey((k) => k + 1);
     } catch {
@@ -113,6 +117,8 @@ export default function RouletteGame({
   }
 
   function onWheelDone() {
+    // Always unlock: a round cut short by leaving was committed on hide.
+    setBusy(false);
     const round = release();
     if (!round) return;
     setBalance(round.balance);
@@ -124,7 +130,6 @@ export default function RouletteGame({
         ...prev,
       ].slice(0, 10),
     );
-    setBusy(false);
   }
 
   return (

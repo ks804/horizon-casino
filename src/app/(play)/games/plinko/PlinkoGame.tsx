@@ -81,7 +81,11 @@ export default function PlinkoGame({
         return;
       }
       const round = data as Round;
-      hold({ ...round, bet });
+      // Hidden or gone by now: committed already, nothing left to animate.
+      if (!hold({ ...round, bet })) {
+        setBusy(false);
+        return;
+      }
       setPath(round.path);
       setDropKey((k) => k + 1);
     } catch {
@@ -93,6 +97,8 @@ export default function PlinkoGame({
   }
 
   function onLanded() {
+    // Always unlock: a round cut short by leaving was committed on hide.
+    setBusy(false);
     const round = release();
     if (!round) return;
     setBalance(round.balance);
@@ -107,7 +113,6 @@ export default function PlinkoGame({
         ...prev,
       ].slice(0, 10),
     );
-    setBusy(false);
   }
 
   return (
