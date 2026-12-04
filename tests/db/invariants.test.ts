@@ -9,6 +9,22 @@ afterAll(async () => {
   await t.close();
 });
 
+// Column grants count: has_any_column_privilege is true for table-level or any column grant.
+function privilegeViolations(db: TestDb) {
+  return db.query<{ tbl: string; role: string; priv: string }>(
+    `select c.relname as tbl, r.rolname as role, p.priv
+     from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+     cross join (values ('anon'), ('authenticated')) as r(rolname)
+     cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('SELECT')) as p(priv)
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and (p.priv <> 'SELECT' or r.rolname = 'anon')
+       and case when p.priv in ('SELECT', 'INSERT', 'UPDATE')
+                then has_any_column_privilege(r.rolname, c.oid, p.priv)
+                else has_table_privilege(r.rolname, c.oid, p.priv) end`,
+  );
+}
+
 describe("catalog invariants (guard every migration)", () => {
   it("every public table has RLS enabled", async () => {
     const rows = await t.query<{ relname: string }>(
@@ -19,17 +35,41 @@ describe("catalog invariants (guard every migration)", () => {
   });
 
   it("clients have no write privileges on public tables, anon cannot select", async () => {
-    const rows = await t.query<{ tbl: string; role: string; priv: string }>(
-      `select c.relname as tbl, r.rolname as role, p.priv
-       from pg_class c
-       join pg_namespace n on n.oid = c.relnamespace
-       cross join (values ('anon'), ('authenticated')) as r(rolname)
-       cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('SELECT')) as p(priv)
-       where n.nspname = 'public' and c.relkind in ('r', 'p')
-         and has_table_privilege(r.rolname, c.oid, p.priv)
-         and (p.priv <> 'SELECT' or r.rolname = 'anon')`,
-    );
-    expect(rows).toEqual([]);
+    expect(await privilegeViolations(t)).toEqual([]);
+  });
+
+  it("privilege check also flags column-level grants (fixture db, isolated)", async () => {
+    const f = await createTestDb();
+    try {
+      await f.query("create table public.fixture_cols (id int, note text)");
+      await f.query("alter table public.fixture_cols enable row level security");
+      await f.query("revoke all on public.fixture_cols from anon, authenticated");
+      expect(await privilegeViolations(f)).toEqual([]);
+      await f.query("grant update (note) on public.fixture_cols to authenticated");
+      await f.query("grant select (note) on public.fixture_cols to anon");
+      const v = await privilegeViolations(f);
+      expect(v).toEqual(
+        expect.arrayContaining([
+          { tbl: "fixture_cols", role: "authenticated", priv: "UPDATE" },
+          { tbl: "fixture_cols", role: "anon", priv: "SELECT" },
+        ]),
+      );
+    } finally {
+      await f.close();
+    }
+  });
+
+  it("new functions in public are not executable by clients by default", async () => {
+    await t.query("create function public.tmp_default_acl_probe() returns int language sql as 'select 1'");
+    try {
+      const [r] = await t.query<{ anon: boolean; authed: boolean }>(
+        `select has_function_privilege('anon', 'public.tmp_default_acl_probe()', 'EXECUTE') as anon,
+                has_function_privilege('authenticated', 'public.tmp_default_acl_probe()', 'EXECUTE') as authed`,
+      );
+      expect(r).toEqual({ anon: false, authed: false });
+    } finally {
+      await t.query("drop function public.tmp_default_acl_probe()");
+    }
   });
 
   it("underscore functions are SECURITY DEFINER and not executable by clients", async () => {

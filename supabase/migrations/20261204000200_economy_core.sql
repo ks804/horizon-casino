@@ -2,10 +2,15 @@
 -- Public RPCs added later wrap these and grant EXECUTE explicitly.
 
 -- Safe-by-default privileges for objects created by later migrations.
+-- Tables: remove the schema-level default grants (Supabase) to anon/authenticated.
 alter default privileges in schema public
   revoke insert, update, delete, truncate, references, trigger on tables from anon, authenticated;
+-- Functions: the schema-level form only removes Supabase's schema-level grants to
+-- anon/authenticated; it cannot remove the built-in global PUBLIC execute default.
 alter default privileges in schema public
   revoke execute on functions from public, anon, authenticated;
+-- Global form: removes the built-in PUBLIC execute default for functions created by this role.
+alter default privileges revoke execute on functions from public;
 
 -- Reads must not depend on platform defaults.
 grant select on public.app_settings, public.profiles, public.ledger, public.game_rounds
